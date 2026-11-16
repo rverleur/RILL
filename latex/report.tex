@@ -1,0 +1,94 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in,headheight=14pt]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{needspace}
+\usepackage{hyperref}
+\usepackage{bookmark}
+
+\input{metadata}
+\definecolor{reportblue}{HTML}{234960}
+\definecolor{promptgray}{HTML}{595959}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=reportblue,
+  citecolor=reportblue,
+  urlcolor=reportblue,
+  pdftitle={RILL: Hydrocode Report Template},
+  pdfsubject={ME 697 course project; placeholder-only report}
+}
+\graphicspath{{../outputs/figures/}{assets/}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em}
+\setlist{nosep,leftmargin=*}
+\setcounter{tocdepth}{1}
+\raggedbottom
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\HydrocodeName\ | ME 697}
+\fancyhead[R]{\small Report template}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\newcommand{\placeholder}[1]{%
+  \par\begingroup\color{promptgray}\small
+  \textit{To complete: #1}\par\endgroup}
+\newcommand{\reportsection}[1]{\Needspace{7\baselineskip}\section{#1}}
+\newcommand{\reportsubsection}[1]{\Needspace{5\baselineskip}\subsection{#1}}
+
+\begin{document}
+
+\begin{titlepage}
+  \thispagestyle{empty}
+  \vspace*{0.7in}
+  {\large ME 697 \textbar\ Shock Physics\par}
+  {\large Purdue University \textbar\ Fall 2026\par}
+  \vspace{1.15in}
+  {\fontsize{40}{44}\selectfont\bfseries\color{reportblue}\HydrocodeName\par}
+  \vspace{0.25in}
+  {\LARGE\bfseries\ReportTitle\par}
+  \vspace{0.2in}
+  {\large Artificial-viscosity option\par}
+  {\large Inert simulations; HVRB deferred\par}
+  \vfill
+  {\large\ReportAuthor\par}
+  {\large\ReportDate\par}
+  \vspace{0.5in}
+  \hrule
+  \vspace{0.15in}
+  {\small\color{promptgray}Template only. Replace every completion prompt with
+  original work before submission.\par}
+\end{titlepage}
+
+\pagenumbering{roman}
+\section*{Abstract}
+\placeholder{Write a concise summary of the completed problem, method,
+verification, principal findings, and limitations. Add results only after
+completing your own analysis.}
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+\input{sections/01_problem}
+\input{sections/02_method}
+\input{sections/03_verification}
+\input{sections/04_results}
+\input{sections/05_detonation}
+\input{sections/06_design}
+\input{sections/07_reproducibility}
+\input{sections/08_conclusions}
+\input{sections/09_references}
+
+\appendix
+\input{sections/10_appendix}
+
+\end{document}

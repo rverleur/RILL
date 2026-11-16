@@ -1,0 +1,23 @@
+# Local operating-system and editor files.
+.DS_Store
+.idea/
+.vscode/
+*~
+
+# Python environments and caches.
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Rust compilation products.
+target/
+
+# All LaTeX compilation products stay in the root build directory.
+/build/*
+!/build/.gitkeep
+
+# Inputs, simulation outputs, and report figures/tables are intentionally tracked.
