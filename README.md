@@ -1,0 +1,103 @@
+# RILL
+
+ME 697 hydrocode course project, Fall 2026. RILL is named for a small stream.
+
+Current scope: the student's chosen artificial-viscosity option, with a working
+Python prototype followed by a Rust reimplementation for learning. HVRB and
+reactive simulations are deferred. The assignment's separate, non-code detonation
+analysis remains required.
+
+This repository is a file-organization and report-formatting scaffold only. No
+hydrocode implementation, numerical design, verification suite, input data, or
+simulation results have been created.
+
+## Layout
+
+```text
+RILL/
+  python/              Student-authored Python prototype (currently empty)
+  rust/                Student-authored Rust reimplementation (currently empty)
+  data/
+    inputs/            Future input decks
+    reference/         Future data with source attribution
+  outputs/
+    runs/              Future simulation histories, snapshots, and run records
+    figures/           Future figures used in the report
+    tables/            Future tables used in the report
+  latex/
+    report.tex         Main report document and formatting
+    metadata.tex       Author/date placeholders and report title
+    sections/          Section headings and requirement prompts
+    assets/            Author-created assets, including handwritten scans
+  build/               Generated report.pdf and all LaTeX build files (ignored)
+  AGENTS.md            Assignment boundaries for future AI assistance
+  AI_USAGE.md          Initial assistance record and file manifest
+  LICENSE              MIT license for original repository material
+```
+
+Empty directories are retained with `.gitkeep` files. The language directories
+have no module layout, package manifest, dependencies, source files, or test stubs;
+the student will make those design choices. Inputs and report-supporting outputs
+are not ignored by Git. Keep the data and source attribution needed to reproduce
+the submitted results in this repository.
+
+## Build the report
+
+Requirements: the local TeX installation, `pdflatex`, and `latexmk`.
+From the repository root:
+
+```sh
+latexmk -cd -pdf -interaction=nonstopmode -halt-on-error -outdir=../build latex/report.tex
+```
+
+Open `build/report.pdf`. All compilation products are isolated in `build/` and
+are excluded from commits. The LaTeX source is tracked and recreates the PDF.
+Edit `latex/metadata.tex` to supply the author and report date. Replace the gray
+prompts with original work. The report has no completed scientific content.
+
+Figures can be loaded from `outputs/figures/` or `latex/assets/`; exported LaTeX
+tables can be included from `outputs/tables/`. Add **RILL to the header of every
+submitted plot**, as required by assignment Section 11.
+
+## Assignment and authorship
+
+The source documents remain in the sibling `../Assignment Details/` directory:
+
+- `ME697_Class_Project_rev-0.pdf`: scope, deliverables, grading, and AI rules.
+- `Hydrocode_Eqns_rev-0.pdf`: hydrocode equation sheet.
+- `ME697_Lec19_2026-10-07_Addendum.pdf`: artificial-viscosity lecture addendum.
+- `Wilkins-AppendixAandB.pdf`: second-shock and KO reference material.
+- `Wilkins-EOSandStrengthPropertyTable.pdf`: reference property tables.
+- `HVRB_Eqns_rev-0.pdf`: optional extra-credit burn-model material.
+
+The assignment does not prescribe a font, margin, page count, or report heading
+sequence. This template uses US Letter, 11-point type, one-inch margins, numbered
+sections, a contents page, and page headers/footers.
+
+Section 10 prohibits AI assistance with the numerical method, code architecture,
+discretization/update scheme, and verification suite. It permits ordinary editor
+assistance, input/file-I/O plumbing, plotting/formatting, and refactoring
+student-written code; conceptual help and review require judgment. This scaffold
+uses the requested broad file containers as document/file organization and leaves
+the prohibited design work empty. That boundary is an interpretation of ordinary
+editor assistance, not an express scaffold exception in the assignment.
+
+The report prompts restate assignment requirements; they do not supply solutions,
+derivations, scientific figures, test procedures, or results. Make and date the
+required handwritten PDV prediction **before running simulations**. Preserve the
+original and include a scan in the report. Update the AI declaration as assistance
+changes; the current record is in `AI_USAGE.md`.
+
+## Before submission
+
+- Complete the Python implementation and all required analysis in the student's
+  own work; the later Rust learning exercise does not replace the required case.
+- Supply setup/dependency details and exact instructions for one specified case,
+  including its inputs, termination time, and expected output locations. No run
+  command is available in this scaffold.
+- Cite public sources for every model, method, and constant.
+- Submit the completed report as one PDF and the source as one archive or a public
+  repository link, including `LICENSE`. Due: December 11, 2026, at 11:59 p.m.
+
+The MIT license applies to original repository material. Third-party sources and
+data retain their own rights and must be identified separately when added.
