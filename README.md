@@ -7,15 +7,16 @@ Python prototype followed by a Rust reimplementation for learning. HVRB and
 reactive simulations are deferred. The assignment's separate, non-code detonation
 analysis remains required.
 
-This repository is a file-organization and report-formatting scaffold only. No
-hydrocode implementation, numerical design, verification suite, input data, or
-simulation results have been created.
+This repository contains a file-organization and report-formatting scaffold,
+an empty Python module/test layout, and Python environment setup. No hydrocode
+implementation, numerical scheme, implemented verification suite, input data,
+or simulation results have been created.
 
 ## Layout
 
 ```text
 RILL/
-  python/              Student-authored Python prototype (currently empty)
+  python/              Empty Python module/test layout and environment setup
   rust/                Student-authored Rust reimplementation (currently empty)
   data/
     inputs/            Future input decks
@@ -35,11 +36,12 @@ RILL/
   LICENSE              MIT license for original repository material
 ```
 
-Empty directories are retained with `.gitkeep` files. The language directories
-have no module layout, package manifest, dependencies, source files, or test stubs;
-the student will make those design choices. Inputs and report-supporting outputs
-are not ignored by Git. Keep the data and source attribution needed to reproduce
-the submitted results in this repository.
+Empty directories are retained with `.gitkeep` files. The Python directory has
+empty source/test placeholders and dependency files; see
+[python/README.md](python/README.md) for the layout and IDE/environment setup.
+The Rust directory remains empty. Inputs and report-supporting outputs are not
+ignored by Git. Keep the data and source attribution needed to reproduce the
+submitted results in this repository.
 
 ## Build the report
 
@@ -77,10 +79,11 @@ sections, a contents page, and page headers/footers.
 Section 10 prohibits AI assistance with the numerical method, code architecture,
 discretization/update scheme, and verification suite. It permits ordinary editor
 assistance, input/file-I/O plumbing, plotting/formatting, and refactoring
-student-written code; conceptual help and review require judgment. This scaffold
-uses the requested broad file containers as document/file organization and leaves
-the prohibited design work empty. That boundary is an interpretation of ordinary
-editor assistance, not an express scaffold exception in the assignment.
+student-written code; conceptual help and review require judgment. The original
+scaffold used broad file containers as document/file organization. On November
+17, the author additionally requested an AI-arranged empty Python module and
+test-file layout. This assistance is recorded in `AI_USAGE.md` and the report;
+Section 10 does not state an exception for empty module/test layouts.
 
 The report prompts restate assignment requirements; they do not supply solutions,
 derivations, scientific figures, test procedures, or results. Make and date the

@@ -16,7 +16,8 @@ checked the template PDF, and initialized and committed the repository. Assignme
 requirements were reviewed with read-only AI subagent assistance. The supplied
 assignment PDFs were read but not changed or copied into this repository.
 
-No substantive hydrocode source code or scientific report prose was generated.
+During the initial November 16 scaffold, no substantive hydrocode source code or
+scientific report prose was generated.
 No numerical method, software architecture, discretization/update scheme,
 verification implementation or procedure, derivation, scientific figure, or
 simulation result was supplied. Section prompts only restate the assignment's
@@ -64,4 +65,66 @@ preview images were created outside the repository for review.
 
 Update this record and the report's AI-use subsection after any further use.
 Describe the tool, actual request, assistance received, and exact files touched.
-The current disclosure applies only to this initial scaffold.
+The initial disclosure above applies only to the November 16 scaffold. Later
+assistance is recorded below.
+
+## November 17, 2026: Python scaffold and environment
+
+Tool: **Codex**. No additional model label was supplied by the author for this
+session. Read-only AI subagent assistance reviewed the layout and disclosure.
+
+The author requested an intelligent file layout for material/cell data types,
+material-library loading, problem-configuration loading, initialization of both
+Lagrangian meshes, leapfrog integration, and future tests including an
+explicit-solution comparison. The author explicitly requested no implementation,
+a local virtual environment with scientific libraries, and a commit named
+`Scaffold python project`.
+
+Codex arranged the requested components into empty Python modules and test-file
+placeholders, added fixture directories, documented the layout and IDE setup,
+and added dependency and pytest configuration files. This is AI assistance with
+module/file organization. Section 10 prohibits AI code-architecture and
+verification-suite design and does not expressly exempt an empty layout; this
+record does not assert an assignment exception.
+
+No material constants, configuration schema, mesh construction logic, integration
+equations, test implementations, verification cases, error tolerances, or
+simulation results were generated. All Python source/test placeholders remain
+empty. The student must still implement the hydrocode and its tests.
+
+The local environment is in `python/.venv/` and is ignored by Git. Installed
+packages and versions are recorded in `python/requirements-lock.txt`; direct
+dependencies are listed in `python/requirements.txt`. Environment validation
+checks imports and dependency compatibility, not numerical correctness.
+
+Files created or touched in this session:
+
+- `README.md`
+- `AI_USAGE.md`
+- `latex/sections/07_reproducibility.tex`
+- `python/.gitkeep` (removed)
+- `python/README.md`
+- `python/requirements.txt`
+- `python/requirements-lock.txt`
+- `python/pyproject.toml`
+- `python/run.py`
+- `python/rill/__init__.py`
+- `python/rill/datatypes.py`
+- `python/rill/material_library.py`
+- `python/rill/problem_config.py`
+- `python/rill/mesh.py`
+- `python/rill/leapfrog.py`
+- `python/tests/test_datatypes.py`
+- `python/tests/test_material_library.py`
+- `python/tests/test_problem_config.py`
+- `python/tests/test_mesh.py`
+- `python/tests/test_leapfrog.py`
+- `python/tests/verification/test_explicit_solution.py`
+- `python/tests/fixtures/materials/.gitkeep`
+- `python/tests/fixtures/problems/.gitkeep`
+- `python/tests/fixtures/reference/.gitkeep`
+
+Local generated artifacts include `python/.venv/`, Python/pytest caches, the
+rebuilt report and its auxiliary files in `build/`, and Git metadata. Assignment
+text extraction, plotting checks, and report preview images use temporary files
+outside the repository. The supplied assignment PDF was read but not changed.
