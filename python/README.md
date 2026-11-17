@@ -1,6 +1,6 @@
 # Python prototype scaffold
 
-All Python source and test files are intentionally empty. This layout reserves
+The original scaffold contained empty Python source and test files. This layout reserves
 places for the components requested by the author; it supplies no implementation,
 input schema, material data, numerical formulas, verification case, or tolerance.
 
@@ -8,7 +8,6 @@ input schema, material data, numerical formulas, verification case, or tolerance
 
 ```text
 python/
-  .venv/                          Local environment (ignored by Git)
   README.md                       Layout and environment instructions
   requirements.txt                Direct scientific and development dependencies
   requirements-lock.txt           Exact installed dependency versions
@@ -48,17 +47,21 @@ The verification placeholder contains no selected benchmark or acceptance error.
 
 ## Environment
 
-The initial environment was created with Python 3.14.6 on macOS ARM64. In your
-IDE, select `RILL/python/.venv/bin/python` as the interpreter and open `run.py`
+The environment uses Python 3.14.6 on macOS ARM64 and lives at `RILL/.venv/`,
+one level above this directory. In your IDE, select `RILL/.venv/bin/python`
+as the interpreter and open `run.py`
 when an entry point has been implemented. Future user-editable run settings
 belong in an `if __name__ == "__main__":` block rather than an argument parser.
 
 From this `python/` directory, recreate the environment with:
 
 ```sh
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements-lock.txt
+python3 -m venv ../.venv
+../.venv/bin/python -m pip install -r requirements-lock.txt
 ```
+
+Create the environment at its intended location; moving it afterward leaves
+absolute paths in activation scripts and installed command launchers outdated.
 
 `requirements.txt` lists the directly requested/useful packages. The lock file
 records the installed versions, including transitive dependencies, from this
@@ -73,12 +76,13 @@ support future tests; ipykernel supports IDE interactive sessions and notebooks.
 Installing these packages does not commit the project to a particular input or
 output format.
 
-Once tests have been written, run them from this directory with:
+Activate the environment and run the tests from this directory with:
 
 ```sh
-.venv/bin/python -m pytest
+source ../.venv/bin/activate
+python -m pytest
 ```
 
-At scaffold stage pytest collects zero tests and returns exit code 5. There are
-no completed numerical checks or hydrocode results yet. The local `.venv/` is
-excluded from Git; the dependency files are committed instead.
+Use `deactivate` when finished. Without activation, use
+`../.venv/bin/python -m pytest`. The repository-root `.venv/` is excluded from
+Git; the dependency files are committed instead.
