@@ -26,4 +26,4 @@ def load_input_deck(input_deck_path: Path = "data/inputs/input_deck.toml"):
                               thickness = slab["thickness"],
                               velocity = vel))
             left_edge = left_edge + slab["thickness"]
-    return SLABS
+    return SCHEMA, SOLVER_SETUP, SLABS

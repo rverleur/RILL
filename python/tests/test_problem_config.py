@@ -6,7 +6,15 @@ from python.rill.material_library import load_material_library
 
 def test_problem_config():
     MATERIALS = load_material_library()
-    SLABS = load_input_deck("python/tests/fixtures/problems/input_deck.toml")
+    SCHEMA, SOLVER_SETUP, SLABS = load_input_deck("python/tests/fixtures/problems/input_deck.toml")
+    assert SCHEMA == 1
+
+    assert SOLVER_SETUP["t_start"] == pytest.approx(0.0)
+    assert SOLVER_SETUP["t_end"] == pytest.approx(0.010)
+    assert SOLVER_SETUP["dt"] == pytest.approx(1e-6)
+    assert SOLVER_SETUP["dx"] == pytest.approx(0.01)
+
+
     assert SLABS[0].material == pytest.approx(MATERIALS["tantalum"])
     assert SLABS[0].left_edge == pytest.approx(-7.0)
     assert SLABS[0].thickness == pytest.approx(3.0)
