@@ -1,0 +1,16 @@
+# Scientific computing and analysis.
+numpy
+scipy
+matplotlib
+pandas
+sympy
+
+# Input files, simulation data, and progress reporting.
+PyYAML
+h5py
+tqdm
+
+# Testing and IDE/notebook support.
+pytest
+pytest-cov
+ipykernel
