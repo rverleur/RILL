@@ -1,9 +1,10 @@
 import pytest
 
-from rill.datatypes import Material, Slab
-from rill.material_library import MATERIALS
+from python.rill.material_library import load_material_library
+
 
 def test_material_library():
+    MATERIALS = load_material_library("python/tests/fixtures/materials/material_library.json")
     assert MATERIALS["tantalum"].name == "tantalum"
     assert MATERIALS["tantalum"].rho_0 == pytest.approx(16.65)
     assert MATERIALS["tantalum"].c_0 == pytest.approx(3.4)
