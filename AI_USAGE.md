@@ -6,11 +6,11 @@ Tool attribution requested by the author: **ChatGPT-6 Astra**. The model label i
 recorded as supplied by the author.
 
 The author requested review of the supplied assignment documents and their AI
-rules; a hydrocode name; empty, separate Python, Rust, data, output, and LaTeX
+rules; empty, separate Python, Rust, data, output, and LaTeX
 containers; a placeholder-only report; local PDF compilation; and Git
 initialization with an initial commit.
 
-The assistant proposed **RILL**, created the administrative scaffold, prepared
+The assistant created the administrative scaffold, prepared
 LaTeX formatting and section prompts, drafted this disclosure, built and visually
 checked the template PDF, and initialized and committed the repository. Assignment
 requirements were reviewed with read-only AI subagent assistance. The supplied
@@ -24,8 +24,8 @@ simulation result was supplied. Section prompts only restate the assignment's
 requirements. The language directories are empty. The entirety of the substantive
 hydrocode code and report text remains the author's work to complete.
 
-AI did generate the LaTeX template, placeholder prompts, name suggestion,
-administrative documentation, ignore rules, and standard license text. These are
+AI did generate the LaTeX template, placeholder prompts,administrative 
+documentation, ignore rules, and standard license text. These are
 explicitly excluded from any claim that all text or source files are student-written.
 
 ## Files created or touched in the initial scaffold
@@ -128,3 +128,34 @@ Local generated artifacts include `python/.venv/`, Python/pytest caches, the
 rebuilt report and its auxiliary files in `build/`, and Git metadata. Assignment
 text extraction, plotting checks, and report preview images use temporary files
 outside the repository. The supplied assignment PDF was read but not changed.
+
+## November 17, 2026: Test imports only
+
+The author asked Codex to help with the imports in the data-type test file,
+explicitly excluding test implementation. Codex added imports for the author's
+`Material` and `Slab` classes alongside the existing `pytest` import and attempted
+pytest collection. The runtime check could not run: `python/.venv/` was absent,
+and the system Python did not have pytest installed. Read-only AI subagent
+assistance reviewed the import setup.
+No tests, assertions, fixtures, or changes to `datatypes.py` were supplied.
+The earlier statements about empty Python files describe the scaffold when it
+was created; the author has since added code to `datatypes.py`.
+
+Files touched: `python/tests/test_datatypes.py`, `AI_USAGE.md`, and
+`latex/sections/07_reproducibility.tex`.
+
+## November 17, 2026: Virtual environment relocation repair
+
+During troubleshooting, Codex initially recreated `python/.venv/` before the
+author clarified that the original environment had been moved to `.venv/` at the
+repository root. The author removed that duplicate. Subsequent read-only checks
+identified stale absolute paths in the moved environment's activation scripts
+and command launchers. At the author's explicit request, Codex then rebuilt the
+repository-root `.venv/` in place, retaining its name and installed package
+versions, and checked activation, launchers, dependency consistency, and pytest
+collection. Read-only AI subagent assistance reviewed the environment checks.
+
+Files touched: the ignored repository-root `.venv/`, `python/README.md`,
+`AI_USAGE.md`, and `latex/sections/07_reproducibility.tex`. Package inventories,
+downloaded wheels, and installation logs were stored temporarily outside the
+repository. No hydrocode or test implementation was edited.

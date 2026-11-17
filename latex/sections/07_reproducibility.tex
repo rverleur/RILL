@@ -29,7 +29,7 @@ The implementation and scientific report text remain my own work to complete.
 No configuration schema, material constants, mesh construction logic, integration
 equations, test implementation, verification case, acceptance tolerance,
 derivation, scientific figure, or simulation result was generated. All Python
-source and test files remain empty. AI-generated material also includes the name
+source and test files were empty at scaffold creation. AI-generated material also includes the name
 suggestion, administrative scaffold, LaTeX formatting, completion prompts, and
 disclosure text.
 
@@ -50,6 +50,21 @@ test/fixture files in \path{python/tests/}. The exact file manifest is in
 \path{AI_USAGE.md}. Generated local artifacts include \path{python/.venv/},
 Python/test caches, the rebuilt report, and Git metadata.\par
 \endgroup
+
+Later on November 17, I asked Codex for test imports only. It added imports for
+my \texttt{Material} and \texttt{Slab} classes alongside my existing
+\texttt{pytest} import, with read-only AI subagent review. The attempted pytest
+collection could not run because the local virtual environment was absent and
+the system Python lacked pytest. It supplied no tests, assertions, fixtures, or edits to my data-type
+implementation. Files touched were \path{python/tests/test_datatypes.py},
+\path{AI_USAGE.md}, and \path{latex/sections/07_reproducibility.tex}.
+
+Codex also diagnosed stale activation paths after I moved the virtual
+environment. After an initial duplicate was created and I removed it, I explicitly
+requested a rebuild at the repository-root \path{.venv/}. Codex rebuilt that
+environment, preserved package versions, checked activation and pytest
+collection, and updated \path{python/README.md}, \path{AI_USAGE.md}, and this
+declaration. It made no hydrocode or test implementation changes for this repair.
 
 \placeholder{Review this declaration against your actual use before submission.
 Record any later assistance, its tool, request, and files touched, and update the
