@@ -1,0 +1,39 @@
+title = "RILL Input Deck"
+
+schema_version = 1
+
+[solver_setup]          # Metadata for solver configuration. e.g. timesteps, cell size, etc.
+flyer_velocity = 1.0
+t_start = 0.00          # simulation start [s]
+t_end = 1.00            # simulation end [s]
+dx = 0.01               # initial cell width [mm]
+
+[[bodies]]              # Define bodies with shared velocity and tight initial grouping
+name = "flyer_1"            # Body name
+left_edge = -7.0  # mm      # Body left edge [mm]
+velocity = 1.0    # km/s    # Body shared velocity [km/s]
+
+[[bodies.slabs]]        # Define slabs belonging to body (left to right)
+name = "backer"             # unique user-readable name
+material = "tantalum"       # slab material
+thickness = 3.0   # mm      # slab thickness
+
+[[bodies.slabs]]        # New slab still in same body
+name = "flyer_layer"
+material = "aluminum"
+thickness = 4.0
+
+[[bodies]]              # New body
+name = "target_1"
+left_edge = 0.0
+velocity = 0.0
+
+[[bodies.slabs]]        # Slab belonging to new body
+name = "sample"
+material = "material_x"
+thickness = 10.0
+
+[[bodies.slabs]]        # New slab belonging to same body
+name = "window"
+material = "pmma"
+thickness = 10.0

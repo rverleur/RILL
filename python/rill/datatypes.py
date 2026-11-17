@@ -41,9 +41,10 @@ class Material:     # Dataclass to hold material properties and state equations
 
 @dataclass
 class Slab:                 # Dataclass to hold slab objects
+    name: str               # Slab name for easy identification
     material: Material      # Material object to hold material properties
     left_edge: float        # Position of left side of slab at t=0 [mm]
     thickness: float        # Thickness of slab [mm]
-    velocity: float = 0     # Slab velocity at t=0 [km/s]
+    velocity: float         # Slab velocity at t=0 [km/s]
     def right_edge(self):   # Get right edge position
         return self.left_edge + self.thickness
