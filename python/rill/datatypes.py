@@ -74,9 +74,9 @@ class Slab:                 # Dataclass to hold slab objects
 
 @dataclass
 class SolverSetup:          # Dataclass to hold solver settings
-    t_start: float          # Simulation start time [s]
-    t_end: float            # Simulation end time [s]
-    dt: float               # Simulation time step [s]
+    t_start: float          # Simulation start time [us]
+    t_end: float            # Simulation end time [us]
+    dt: float               # Simulation time step [us]
     dx: float               # Initial cell width [mm]
 
 @dataclass
@@ -89,8 +89,8 @@ class GridFace:             # Datatype for a grid face
 class GridCenter:           # Datatype for a grid cell center
     mass: float             # cell mass (computed once)
     density: float          # density [g/cm^3]
-    energy: float           # energy
-    pressure: float         # pressure
-    viscosity: float        # viscosity
+    energy: float           # energy [MJ/kg]
+    pressure: float         # pressure [GPa]
+    viscosity: float        # viscosity [GPa]
     sound_speed: float      # sound speed [km/s]
     Parent: Slab
