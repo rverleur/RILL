@@ -5,8 +5,8 @@ schema_version = 1
 [solver_setup]          # Metadata for solver configuration. e.g. timesteps, cell size, etc.
 t_start = 0.00          # simulation start [s]
 t_end = 0.010           # simulation end [s]
-dt = 1e-6               # simulation time step [us]
-dx = 0.01               # initial cell width [mm]
+dt = 1e-6               # simulation time step [s]
+dx = 1.0               # initial cell width [mm]
 
 [[bodies]]              # Define bodies with shared velocity and tight initial grouping
 name = "flyer_1"            # Body name

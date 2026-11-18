@@ -1,6 +1,6 @@
 import pytest
 
-from python.rill.material_library import load_material_library
+from rill.material_library import load_material_library
 
 
 def test_material_library():
@@ -32,3 +32,10 @@ def test_material_library():
     assert MATERIALS["pmma"].s_1 == pytest.approx(1.54)
     assert MATERIALS["pmma"].s_2 == pytest.approx(0.0)
     assert MATERIALS["pmma"].gamma_0 == pytest.approx(0.90)
+
+    assert MATERIALS["test"].name == "test"
+    assert MATERIALS["test"].rho_0 == pytest.approx(1.000)
+    assert MATERIALS["test"].c_0 == pytest.approx(1.00)
+    assert MATERIALS["test"].s_1 == pytest.approx(1.00)
+    assert MATERIALS["test"].s_2 == pytest.approx(0.0)
+    assert MATERIALS["test"].gamma_0 == pytest.approx(1.00)

@@ -1,19 +1,18 @@
 import pytest
 
-from python.rill.problem_config import load_input_deck
-from python.rill.material_library import load_material_library
+from rill.problem_config import load_input_deck
+from rill.material_library import load_material_library
 
 
 def test_problem_config():
-    MATERIALS = load_material_library()
+    MATERIALS = load_material_library("python/tests/fixtures/materials/material_library.json")
     SCHEMA, SOLVER_SETUP, SLABS = load_input_deck("python/tests/fixtures/problems/input_deck.toml")
     assert SCHEMA == 1
 
-    assert SOLVER_SETUP["t_start"] == pytest.approx(0.0)
-    assert SOLVER_SETUP["t_end"] == pytest.approx(0.010)
-    assert SOLVER_SETUP["dt"] == pytest.approx(1e-6)
-    assert SOLVER_SETUP["dx"] == pytest.approx(0.01)
-
+    assert SOLVER_SETUP.t_start == pytest.approx(0.0)
+    assert SOLVER_SETUP.t_end == pytest.approx(0.010)
+    assert SOLVER_SETUP.dt == pytest.approx(1e-6)
+    assert SOLVER_SETUP.dx == pytest.approx(1.0)
 
     assert SLABS[0].material == pytest.approx(MATERIALS["tantalum"])
     assert SLABS[0].left_edge == pytest.approx(-7.0)
