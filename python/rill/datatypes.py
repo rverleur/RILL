@@ -1,6 +1,6 @@
 import numpy as np
 from scipy.optimize import fsolve
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 
 @dataclass
 class Material:     # Dataclass to hold material properties and state equations
@@ -23,7 +23,7 @@ class Material:     # Dataclass to hold material properties and state equations
         self.s_1 = s_1
         self.s_2 = s_2
         self.gamma_0 = gamma_0
-        self.v_0 = 1/self.rho_0
+        self.v_0 = 1/self.rho_0 if self.rho_0 > 0 else None
 
     def u_s(self, u_p): # Empirical Hugoniot
         return self.c_0+self.s_1*u_p+self.s_2/self.c_0*u_p**2
@@ -50,26 +50,6 @@ class Slab:                 # Dataclass to hold slab objects
     velocity: float         # Slab velocity at t=0 [km/s]
     def right_edge(self):   # Get right edge position
         return self.left_edge + self.thickness
-    def build_faces(self, dx):
-        num = round(self.thickness/dx)+1
-        faces = np.empty(num, dtype=GridFace)
-        pos = self.left_edge
-        for i, face in enumerate(faces):
-            faces[i] = GridFace(pos, self.velocity, self)
-            pos += dx
-        return faces
-    def build_centers(self, dx):
-        num = round(self.thickness/dx)
-        centers = np.empty(num, dtype=GridCenter)
-        density = self.material.rho_0
-        energy = 0
-        pressure = 0
-        viscosity = 0
-        sound_speed = self.material.c_0
-        mass = density*dx
-        for i, center in enumerate(centers):
-            centers[i] = GridCenter(mass, density, energy, pressure, viscosity, sound_speed, self)
-        return centers
 
 
 @dataclass
@@ -80,17 +60,73 @@ class SolverSetup:          # Dataclass to hold solver settings
     dx: float               # Initial cell width [mm]
 
 @dataclass
-class GridFace:             # Datatype for a grid face
-    position: float         # Position of face
-    velocity: float         # Velocity of face
-    parent: Slab
+class GridFaces:             # Datatype for a grid face
+    position: np.ndarray[float]         # Position of face
+    velocity: np.ndarray[float]         # Velocity of face
+    parent: np.ndarray[Slab or None] or None
+    def __len__(self) -> int:
+        return len(self.position)
+    def __getitem__(self, idx) -> "GridFaces":
+        if not isinstance(idx, tuple):
+            idx = (idx,)
+
+        normalized_idx = tuple(
+            (slice(i, None) if i == -1 else slice(i, i + 1))
+            if isinstance(i, (int, np.integer))
+            else i
+            for i in idx
+        )
+
+        sliced_data = {}
+        for f in fields(self):
+            val = getattr(self, f.name)
+            if isinstance(val, np.ndarray):
+                sliced_data[f.name] = val[normalized_idx]
+            else:
+                sliced_data[f.name] = val
+
+        return GridFaces(**sliced_data)
+
+    def _normalize_index(i):
+        if isinstance(i, (int, np.integer)):
+            # If i is -1, slice(-1, None) grabs from the last element to the end
+            return slice(i, None) if i == -1 else slice(i, i + 1)
+        return i
 
 @dataclass
-class GridCenter:           # Datatype for a grid cell center
-    mass: float             # cell mass (computed once)
-    density: float          # density [g/cm^3]
-    energy: float           # energy [MJ/kg]
-    pressure: float         # pressure [GPa]
-    viscosity: float        # viscosity [GPa]
-    sound_speed: float      # sound speed [km/s]
-    Parent: Slab
+class GridCenters:           # Datatype for a grid cell center
+    mass: np.ndarray[float]             # cell mass (computed once)
+    density: np.ndarray[float]          # density [g/cm^3]
+    energy: np.ndarray[float]           # energy [MJ/kg]
+    pressure: np.ndarray[float]         # pressure [GPa]
+    viscosity: np.ndarray[float]        # viscosity [GPa]
+    sound_speed: np.ndarray[float]      # sound speed [km/s]
+    Parent: np.ndarray[Slab or None] or None
+    def __len__(self) -> int:
+        return len(self.mass)
+    def __getitem__(self, idx) -> "GridCenters":
+        if not isinstance(idx, tuple):
+            idx = (idx,)
+
+        normalized_idx = tuple(
+            (slice(i, None) if i == -1 else slice(i, i + 1))
+            if isinstance(i, (int, np.integer))
+            else i
+            for i in idx
+        )
+
+        sliced_data = {}
+        for f in fields(self):
+            val = getattr(self, f.name)
+            if isinstance(val, np.ndarray):
+                sliced_data[f.name] = val[normalized_idx]
+            else:
+                sliced_data[f.name] = val
+
+        return GridCenters(**sliced_data)
+
+    def _normalize_index(i):
+        if isinstance(i, (int, np.integer)):
+            # If i is -1, slice(-1, None) grabs from the last element to the end
+            return slice(i, None) if i == -1 else slice(i, i + 1)
+        return i
