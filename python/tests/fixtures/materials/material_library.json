@@ -31,6 +31,14 @@
     "s_2": 0,
     "gamma_0": 0.90
   },
+  "boundary": {
+    "name": "boundary",
+    "rho_0": 0,
+    "c_0": 0,
+    "s_1": 0,
+    "s_2": 0,
+    "gamma_0": 0
+  },
     "test": {
     "name": "test",
     "rho_0": 1.000,

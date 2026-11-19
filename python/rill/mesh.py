@@ -1,10 +1,14 @@
 import numpy as np
 import math
-from rill.datatypes import Slab, SolverSetup, GridFace, GridCenter
+from rill.datatypes import Slab, SolverSetup, GridFaces, GridCenters
 
 class Mesh:
     def __init__(self, slabs: list[Slab], setup: SolverSetup):
         self.dx = setup.dx
+        self.dt = setup.dt
+        self.t_start = setup.t_start
+        self.t_end = setup.t_end
+        self.t_steps = round((self.t_end - self.t_start) / self.dt)
         self.slabs = slabs
         self.check_slab_edges()
         self.left_boundary = self.slabs[0].left_edge
@@ -37,39 +41,75 @@ class Mesh:
                 )
 
     def build_faces(self):
-        num = round((self.right_boundary - self.left_boundary) / self.dx) + 1
-        self.faces = np.empty(num, dtype=GridFace)
+        num = round((self.right_boundary - self.left_boundary)/self.dx) + 1
+        velocities = np.zeros((num, self.t_steps))
+        positions = np.zeros((num, self.t_steps))
+        parents = np.empty((num, self.t_steps), dtype=object)
 
-        faces = [slab.build_faces(self.dx) for slab in self.slabs]
+        positions[:,0] = np.linspace(self.left_boundary, self.right_boundary, num)
+        for slab in self.slabs:
+            first = round((slab.left_edge - self.left_boundary) / self.dx)
+            last = round((slab.right_edge() - self.left_boundary) / self.dx)
 
-        # Copy the first slab
-        start_index = len(faces[0])
-        self.faces[:start_index] = faces[0]
+            velocities[first:last + 1, 0] = slab.velocity
+            parents[first:last + 1, 0] = slab
 
-        for face_set in faces[1:]:
-            left_face = self.faces[start_index - 1]
-            right_face = face_set[0]
+        # Replace interface values with weighted average.
+        for left, right in zip(self.slabs[:-1], self.slabs[1:]):    # Find interior interfaces
+            interface = round(
+                (right.left_edge - self.left_boundary) / self.dx    # Calculate index with constant dx
+            )
 
-            rho_left = left_face.parent.material.rho_0
-            rho_right = right_face.parent.material.rho_0
+            rho_left = left.material.rho_0
+            rho_right = right.material.rho_0
 
-            # equal cell size so density ~ mass
-            left_face.velocity = ((rho_left * left_face.velocity
-                                  + rho_right * right_face.velocity)
-                                  / (rho_left + rho_right))
-
-            # copy remaining faces
-            end_index = start_index + len(face_set) - 1
-            self.faces[start_index:end_index] = face_set[1:]
-            start_index = end_index
+            velocities[interface, 0] = (rho_left * left.velocity + rho_right * right.velocity) / (rho_left + rho_right)
+            parents[interface, 0] = left
+        self.faces = GridFaces(positions,velocities,parents)
 
     def build_centers(self):
-        num = round((self.right_boundary - self.left_boundary) / self.dx)
-        self.centers = np.empty(num, dtype=GridCenter)
-        start_index = 0
+        num = round((self.right_boundary - self.left_boundary) / self.dx) + 2
+        masses = np.zeros((num, self.t_steps))
+        densities = np.zeros((num, self.t_steps))
+        energies = np.zeros((num, self.t_steps))
+        pressures = np.zeros((num, self.t_steps))
+        viscosities = np.zeros((num, self.t_steps))
+        sound_speeds = np.zeros((num, self.t_steps))
+        parents = np.empty((num, self.t_steps), dtype=object)
+
         for slab in self.slabs:
-            centers = slab.build_centers(self.dx)
-            self.centers[start_index:start_index + len(centers)] = centers
-            start_index += len(centers)
+            first = round((slab.left_edge - self.left_boundary) / self.dx) + 1
+            last = round((slab.right_edge() - self.left_boundary) / self.dx)
+
+            masses[first:last + 1, 0] = slab.material.rho_0*self.dx
+            densities[first:last + 1, 0] = slab.material.rho_0
+            sound_speeds[first:last + 1, 0] = slab.material.c_0
+            parents[first:last + 1, 0] = slab
+
+        self.centers = GridCenters(masses, densities, energies, pressures, viscosities, sound_speeds, parents)
 
 
+def get_slab_props(slabs: list[Slab], position: float, tolerance: float = 1e-9) -> Slab | list[Slab] | None:
+    if not slabs or not math.isfinite(position):
+        return None
+
+    interfaces = [slab.left_edge for slab in slabs]
+    interfaces.append(slabs[-1].right_edge())
+
+    for index, boundary in enumerate(interfaces):
+        if math.isclose(
+            position, boundary, rel_tol=0.0, abs_tol=tolerance
+        ):
+            if index == 0:
+                return slabs[0]
+
+            if index == len(slabs):
+                return slabs[-1]
+
+            return slabs[index - 1:index + 1]
+
+    for index, slab in enumerate(slabs):
+        if interfaces[index] < position < interfaces[index + 1]:
+            return slab
+
+    return None
