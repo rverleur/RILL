@@ -1,11 +1,26 @@
-title = "RILL Input Deck"
+title = "RILL test case"
 
-schema_version = 1
+schema_version = 2
 
 [solver_setup]          # Metadata for solver configuration. e.g. timesteps, cell size, etc.
 t_start = 0.00          # simulation start [us]
-t_end = 10           # simulation end [us]
-dx = 1.0               # initial cell width [mm]
+t_end = 0.1            # short simulation end [us]
+resolution = 1.0       # zones/mm
+cycle_max = 100
+BL = 0.15
+BQ = 1.5
+CFL = 0.5
+
+[output]
+plot_dt = 0.025
+plot_every = 2
+tracer_dt = 0.01
+
+[output.tracers]
+pdv = "sample:window"
+impact = "flyer_layer:sample"
+mid_sample = "sample@0.5"
+position = -6.0
 
 [[bodies]]              # Define bodies with shared velocity and tight initial grouping
 name = "flyer_1"            # Body name

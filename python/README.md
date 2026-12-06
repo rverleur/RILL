@@ -108,12 +108,14 @@ python/
     leapfrog.py                   Leapfrog integration using loaded settings
     plotter.py                    Single-run figures and comparison plotting
   tests/
-    test_datatypes.py             Student-written data-type tests
-    test_material_library.py      Student-written loading tests
-    test_problem_config.py        Student-written configuration tests
-    test_mesh.py                  Student-written mesh tests
-    test_leapfrog.py              Student-written integrator tests
+    conftest.py                   Shared material and small-problem fixtures
+    test_datatypes.py             History storage and grouped material updates
+    test_material_library.py      Material-library loading
+    test_problem_config.py        Schema controls, tracer locations, and sampling
+    test_mesh.py                  Geometry, initial state, and interfaces
+    test_leapfrog.py              Integration, timestep limits, and early stops
     verification/
+      test_material_hugoniot.py    EOS consistency for production-deck materials
       test_explicit_solution.py   Explicit-solution comparison placeholder
     fixtures/
       materials/                  Small material-library inputs
@@ -152,7 +154,7 @@ refresh the lock file after validating the environment.
 NumPy and SciPy support numerical work; Matplotlib and pandas support plots and
 tabular data; SymPy supports symbolic analysis; PyYAML supports YAML inputs;
 h5py supports HDF5 data; tqdm supports progress reporting; pytest and pytest-cov
-support future tests; ipykernel supports IDE interactive sessions and notebooks.
+support tests; ipykernel supports IDE interactive sessions and notebooks.
 Installing these packages does not commit the project to a particular input or
 output format.
 
@@ -166,6 +168,26 @@ python -m pytest
 Use `deactivate` when finished. Without activation, use
 `../.venv/bin/python -m pytest`. The repository-root `.venv/` is excluded from
 Git; the dependency files are committed instead.
+
+The core tests use a small schema 2 fixture and a separate legacy `dx` fixture.
+They cover mesh initialization, history growth/copying/trimming, grouped material
+updates, tracer sampling, timestep clipping, uniform translation, a short impact,
+pressure flooring, cycle limits, and invalid-sound-speed rollback. No full project
+simulation or interactive plotting is needed.
+
+The separate Hugoniot check loads the actual production input deck and material
+library, selects each distinct material in the stack, and checks scalar and array
+EOS inputs at particle velocities of 0, 0.25, 1, and 2 km/s. It independently forms
+the empirical shock speed, Hugoniot volume, energy, and pressure, then checks that
+`Material.state(v_H, e_H)` returns `P_H`, `U_s`, and `u_p`. Run just that check with:
+
+```sh
+../.venv/bin/python -m pytest tests/verification/test_material_hugoniot.py
+```
+
+These regression and EOS consistency tests do not replace the report's separate
+analytical comparisons and mesh study. The explicit-solution test remains a
+placeholder. AI assistance with the test expansion is recorded in the report.
 
 ## Formatting and linting
 
