@@ -4,8 +4,7 @@ schema_version = 1
 
 [solver_setup]          # Metadata for solver configuration. e.g. timesteps, cell size, etc.
 t_start = 0.00          # simulation start [us]
-t_end = 0.010           # simulation end [us]
-dt = 1e-6               # simulation time step [us]
+t_end = 10           # simulation end [us]
 dx = 1.0               # initial cell width [mm]
 
 [[bodies]]              # Define bodies with shared velocity and tight initial grouping

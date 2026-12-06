@@ -66,6 +66,82 @@ environment, preserved package versions, checked activation and pytest
 collection, and updated \path{python/README.md}, \path{AI_USAGE.md}, and this
 declaration. It made no hydrocode or test implementation changes for this repair.
 
+On December 5, 2026, I asked Codex for a conceptual explanation of the first
+timestep and subsequent averaging of adjacent timesteps for velocity. It read
+the equation handout and my initialization/integrator code, with read-only AI
+subagent assistance, and explained the initial half-step velocity convention
+and the role of zero initial pressure and artificial viscosity. It distinguished
+this from initializing velocity at time zero under nonzero acceleration.
+Only \path{AI_USAGE.md} and this declaration were changed; no solver or test
+code was edited, and the report PDF was not rebuilt.
+
+Later on December 5, I asked Codex to review my \texttt{half\_step}
+implementation and duplicated initial timesteps, assuming my proposed array
+append worked. With read-only AI subagent assistance, it reviewed the existing
+expressions and initialization. A temporary invocation with my existing input
+fixture reproduced a density-array shape mismatch and inspected timestep and
+parent arrays. The review identified missing ghost pressure/viscosity and parent
+initialization and noted the pending thermodynamic stage. Only
+\path{AI_USAGE.md} and this declaration were edited; no solver, array-joining,
+or test implementation was supplied, and the report PDF was not rebuilt.
+
+I then asked Codex about avoiding repeated allocation of NumPy history arrays.
+It explained aliasing, views, and general storage tradeoffs involving reserved
+capacity, occasional growth, lists of snapshots, and reusable working buffers.
+It consulted official NumPy documentation and reviewed my assignments with
+read-only AI subagent assistance. A temporary invocation confirmed that my
+revised density update runs but overwrites the stored old density through a
+view; a reference check illustrated field rebinding. Only \path{AI_USAGE.md}
+and this declaration were edited. No storage implementation, numerical update,
+or tests were supplied, and the report PDF was not rebuilt.
+
+In a follow-up, I asked about custom copy and append methods and unknown
+timestep counts. Codex explained independent array copies, parent object
+references, explicit methods versus NumPy dispatch, repeated concatenation
+costs, and growing lists or capacity. It consulted official NumPy/Python
+documentation and used read-only AI subagent review. Only \path{AI_USAGE.md}
+and this declaration were changed; no copy, append, storage, solver, or test
+implementation was supplied, and the report PDF was not rebuilt.
+
+I next asked Codex to verify my implemented copy methods. Inspection, read-only
+AI subagent review, and temporary checks with my existing fixture confirmed
+that the new wrappers still share all array storage and that editing copied
+velocity or density changes the original. Codex explained the need to copy
+individual arrays and noted that my integrator does not yet call the methods.
+Only \path{AI_USAGE.md} and this declaration were edited; no datatype, solver,
+or test implementation was modified, and the report PDF was not rebuilt.
+
+I then asked Codex to verify my \texttt{GridFaces.concat} method and write an
+equivalent \texttt{GridCenters.concat} method. With read-only AI subagent review,
+it confirmed the time-axis behavior and added the equivalent concatenation for
+all seven center fields. Temporary checks using my existing mesh fixture
+verified field order, repeated appends, independent storage, parent references,
+ghost rows, and unchanged inputs. Files changed were
+\path{python/rill/datatypes.py}, \path{AI_USAGE.md}, and this declaration.
+No numerical update expressions, integration call sites, or test files were
+changed, and the report PDF was not rebuilt.
+
+I next asked Codex to review the completed velocity, position, density, and
+history-storage operations in \texttt{half\_step}. With read-only AI subagent
+review, it inspected the expressions and ran temporary checks using my existing
+fixture and a controlled nonzero-pressure/viscosity input with unequal timesteps.
+Checks covered face motion, mass consistency, momentum balance, appended shapes,
+preservation of previous history, parent references, and ghost conditions. It
+found no issue in the requested operations; this did not validate the unfinished
+thermodynamic stage or a complete simulation. Only \path{AI_USAGE.md} and this
+declaration were edited; no solver code or test files were changed, and the
+report PDF was not rebuilt.
+
+I then requested a static review of my unfinished \texttt{full\_step} energy
+and pressure expressions and asked whether \texttt{Material.state} accepts
+arrays. Codex inspected the source, handout, and official SciPy/NumPy
+documentation, with read-only AI subagent assistance. It confirmed the energy
+transcription and identified pressure-call issues involving object arrays,
+scalar function behavior, ghost cells, and field rebinding instead of updating
+stored array contents. As requested, no Python code, solver, or tests were run.
+Only \path{AI_USAGE.md} and this declaration were edited; no implementation was
+changed, and the report PDF was not rebuilt.
+
 \placeholder{Review this declaration against your actual use before submission.
 Record any later assistance, its tool, request, and files touched, and update the
 authorship statement to reflect the completed work.}

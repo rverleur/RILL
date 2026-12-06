@@ -10,8 +10,7 @@ def test_problem_config():
     assert SCHEMA == 1
 
     assert SOLVER_SETUP.t_start == pytest.approx(0.0)
-    assert SOLVER_SETUP.t_end == pytest.approx(0.010)
-    assert SOLVER_SETUP.dt == pytest.approx(1e-6)
+    assert SOLVER_SETUP.t_end == pytest.approx(10)
     assert SOLVER_SETUP.dx == pytest.approx(1.0)
 
     assert SLABS[0].material == pytest.approx(MATERIALS["tantalum"])

@@ -13,3 +13,4 @@ def test_leapfrog():
         "python/tests/fixtures/problems/input_deck.toml")
 
     integrator = Leapfrog(MATERIALS, SOLVER_SETUP, SLABS)
+    integrator.update_timestep()

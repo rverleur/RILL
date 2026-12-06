@@ -1,20 +1,162 @@
 \reportsection{Detonation Analysis}
-\placeholder{Complete the mandatory, non-code analysis in assignment Section 7.
-This requirement applies even though the optional HVRB model is deferred. All
-derivations, values, figures, and explanations must be your own work.}
+The detonation analysis follows standard Chapman-Jouguet (CJ), and Zel'dovich-von Neumann-D\"oering (ZND) theory as presented in this course.
 
 \reportsubsection{Chapman--Jouguet State}
-\placeholder{Derive the CJ detonation speed from the assigned parameters and
-locate the CJ pressure, particle velocity, and volume ratio. Show your work.}
-
+\label{sec:5.1 CJ State}
+We write the calorically perfect, constant $\gamma$ EOS for the products accounting for heat release as
+\begin{equation}\label{eq:prod-eos}
+e = \frac{P\upsilon}{(\gamma-1)}-\lambda Q
+\end{equation}
+Where $\lambda$ is a reaction progress variable we set here to 1 to specify full reaction.\\
+The energy jump equation is:
+\begin{equation}\label{eq:e-jump}
+e-e_0 = \frac{1}{2}(P+P_0)(\upsilon_0-\upsilon)
+\end{equation}
+It is given that $P_0 = 0$, and $e_0 = 0$ so we can simplify the jump equation to
+\[
+e= \frac{1}{2}P(\upsilon_0-\upsilon)
+\]
+Equating this to the products EOS (\ref{eq:prod-eos}) we have 
+\[
+\frac{P\upsilon}{(\gamma-1)}-Q = \frac{1}{2}P(\upsilon_0-\upsilon)
+\]
+Solving for $P$ we obtain the products hugoniot
+\begin{equation}
+    P = \frac{2(\gamma-1)Q}{\upsilon(\gamma+1) - \upsilon_0(\gamma-1)}
+\end{equation}
+The Rayleigh line is given by the equation
+\begin{equation}\label{eq:rayleigh}
+P = \rho_0^2D^2(\upsilon_0-\upsilon)
+\end{equation}
+The Rayleigh line is tangent to the products hugoniot at the CJ point giving two simultaneous conditions:
+\[
+ \rho_0^2D^2(\upsilon_0-\upsilon) = \frac{2(\gamma-1)Q}{\upsilon(\gamma+1) - \upsilon_0(\gamma-1)}\quad \mathrm{and}\quad \frac{\partial}{\partial\upsilon}\left(\rho_0^2D^2(\upsilon_0-\upsilon)\right) = \frac{\partial}{\partial v}\left(\frac{2(\gamma-1)Q}{\upsilon(\gamma+1) - \upsilon_0(\gamma-1)}\right)
+\]
+Taking the partial derivatives the two conditions become:
+\[
+ \rho_0^2D^2(\upsilon_0-\upsilon) = \frac{2(\gamma-1)Q}{\upsilon(\gamma+1) - \upsilon_0(\gamma-1)}\quad \mathrm{and}\quad \rho_0^2D^2 = \frac{2(\gamma^2-1)Q}{\left(\upsilon(\gamma+1)-\upsilon_0(\gamma-1)\right)^2}
+\]
+Dividing the first equation by the second we obtain
+\[
+(\upsilon_0-\upsilon) = \frac{\upsilon(\gamma+1)-\upsilon_0(\gamma-1)}{\gamma+1}
+\]
+Which, with some simplification becomes:
+\begin{equation}\label{eq:volume}
+\frac{\upsilon}{\upsilon_0} = \frac{\gamma}{\gamma+1}
+\end{equation}
+Substituting Eq.~(\ref{eq:volume}) into the second of the two tangency conditions above and solving for $D^2$ we find:
+\begin{equation}\label{eq:CJ-velocity}
+    D^2 = 2(\gamma^2-1)Q
+\end{equation}
+Substituting Eq.~(\ref{eq:volume}) into Eq.~(\ref{eq:rayleigh}) and simplifying we obtain:
+\begin{equation}\label{eq:pressure}
+    P = \frac{\rho_0D^2}{\gamma+1}
+\end{equation}
+From Equations (\ref{eq:volume} -- \ref{eq:pressure}), and the given values of $\gamma$ and $Q$ we can compute the CJ state.
+\[
+D_{CJ} = 7.49999~\mathrm{km/s}\quad P_{CJ} = 24.9999~\mathrm{GPa}\quad \frac{\upsilon_{CJ}}{\upsilon_0} = 0.722222
+\]
+The material velocity can be computed using conservation of mass
+\[
+\rho_0D_{CJ} = \rho_{CJ}(D_{CJ} - u_{CJ})
+\]
+\[
+u_{CJ} = \left(1-\frac{\rho_0}{\rho_{CJ}}\right)D_{CJ}
+\]
+Using the fact that $\upsilon = 1/\rho$
+\[
+u_{CJ} = \left(1-\frac{\upsilon_{CJ}}{\upsilon_0}\right)D_{CJ}
+\]
+\[
+u_{CJ} = 2.08333~\mathrm{km/s}
+\]
 \reportsubsection{ZND Spike}
-\placeholder{Locate the intersection of the Rayleigh line and the unreacted
-Hugoniot using the assigned nonlinear Hugoniot. Include your derivation and result.}
+The ZND spike can be found by finding the intersection of the reactants hugoniot with the Rayleigh line. Once again the Rayleigh line is given by the equation:
+\[
+P = \rho_0^2D^2(\upsilon_0-\upsilon)
+\]
+Where the value of $D$ is equal to the value found before for $D_{CJ}$ the reactants hugoniot is the empirical hugoniot from before:
+\[
+U_s = c_0+s_1u_p+\frac{s_2}{c_0}u_p^2
+\]
+Written in terms of only the compression ratio $\eta$ and material properties, this becomes
+\[
+U_s = \frac{2c_0}{(1-s_1\eta)+\sqrt{(1-s_1\eta)^2 - 4s_2\eta^2}}
+\]
+Along with the following equation for $u_p$ based on continuity:
+\[
+u_p = \eta U_s
+\]
+and the equation for the hugoniot pressure:
+\[
+P_H = \frac{u_p^2}{\upsilon_0-\upsilon}
+\]
+we can use a numerical solver to find when this equation is equal to the rayleigh line to find the ZND state. Doing this in python we have the following result and plot.
+\[
+P_{ZND} = 35.6924~\mathrm{GPa}\qquad \frac{\upsilon_{ZND}}{\upsilon_0} = 0.603417
+\]
+We also confirm at the same time that the Rayleigh line used intersects the products hugoniot at the CJ point, which it does. Figure~\ref{fig:detonation} shows the three curves and the two points of interest.
+\begin{figure}[!h]
+    \centering
+    \includegraphics[width=4 in]{assets/detonation.png}
+    \caption{CJ and ZND analysis. The rayleigh line starts from the initial material state and is tangent to the constant $\gamma$ products hugoniot at the CJ point. The second intersection of the Rayleigh line with the empirical reactants hugoniot is the ZND point.}
+    \label{fig:detonation}
+\end{figure}
 
 \reportsubsection{Products Parameter Relation}
-\placeholder{Explain why the assigned products parameter satisfies
-\(\gamma = 2s_1 - 1\), using your own reasoning and supporting figure as appropriate.}
+The relation $\gamma = 2s_1-1$ arises because both $s_1$ and $\gamma$ represent something about how compressible their respective material models are under strong shock compression.
+
+Neglecting for a moment the non-zero $s_2$ term we can write the linear empirical hugoniot
+\[
+U_s = c_0+s_1u_p
+\]
+The compressibility is:
+\[
+\eta = 1-\frac{v}{v_0} = \frac{u_p}{U_s}
+\]
+substituting our simplified empirical hugoniot gives
+\[
+\eta = \frac{u_p}{c_0+s_1u_p}
+\]
+Considering the strong shock limit we can write the following
+\[
+\lim_{u_p\rightarrow \infty}\eta = \frac{1}{s_1}
+\]
+Note also that since $P = \rho_0U_su_p$ as $u\rightarrow\infty$ so does P.
+So the \textit{linear} empirical hugoniot has a limiting specific volume of 
+\[
+\lim_{P\rightarrow\infty}\left(\frac{\upsilon}{\upsilon_0}\right) = \frac{s_1-1}{s_1}
+\]
+Now consider the limiting behavior of the constant-$\gamma$ products hugoniot
+\[
+P = \frac{2(\gamma-1)Q}{\upsilon(\gamma+1) - \upsilon_0(\gamma-1)}
+\]
+This equation has an asymptote where
+\[
+\upsilon(\gamma+1) - \upsilon_0(\gamma-1) = 0
+\]
+Or when
+\[
+\frac{\upsilon}{\upsilon_0} = \frac{\gamma-1}{\gamma+1}
+\]
+From Figure~\ref{fig:detonation} we see that the two curves seem to be approaching the same point, so we equate these two limiting values
+\[
+\frac{s_1-1}{s_1} = \frac{\gamma-1}{\gamma+1}
+\]
+\[
+(s_1-1)(\gamma+1) = s_1(\gamma-1)
+\]
+\[
+s_1\gamma+s_1-\gamma - 1 = s_1\gamma-s_1
+\]
+\[
+\gamma = 2s_1-1
+\]
+Note this equation only holds for the \textit{linear} empirical hugoniot since the quadratic term affects the limiting behavior, but as the value of $s_2$ is small this argument is still mostly valid.
 
 \reportsubsection{Rayleigh-Line Tangency}
-\placeholder{Demonstrate tangency to the products Hugoniot at the CJ state and
-explain its physical meaning.}
+The tangency of the rayleigh line to the constant-$\gamma$ products hugoniot was demonstrated in section~\ref{sec:5.1 CJ State} since we used that exact fact to derive the well known CJ relations.
+
+However the physical meaning of the tangency remains to be explained. From a mathematical perspective the tangency condition corresponds to the smallest possible $D_{CJ}$ that still intersects the products hugoniot, and therefore corresponds to the minimum \textit{steady} detonation velocity (Chapman's condition). 
+
+However the CJ condition is $D_{CJ} = c_{CJ}+u_{CJ}$ so this state also corresponds to when the detonation wave is exactly sonic relative to the flow of the products (Jouguet's Condition). This also means that for a detonation at the CJ condition, the characteristics in the reacted products are parallel to the shock front.

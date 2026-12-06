@@ -1,16 +1,226 @@
-\reportsection{Dated Handwritten Prediction}
+\reportsection{Impedance-Matching Prediction}
 \label{app:prediction}
-\placeholder{Insert a legible scan of your handwritten, dated PDV prediction made
-before the first simulation, as required by assignment Section 11. Show your
-expected number of steps, approximate velocities, and approximate times. Keep
-the original document.}
+I predict that the resulting PDV trace will have two major jumps with several other minor features. To predict a PDV trace I will use impedance matching in order to find how the first shock from the aluminum impact is transmitted into the PMMA, and then further analysis to determine how the shock into the aluminum reflects off the aluminum-tantalum interface and causes the second jump.
 
-\vspace{1em}
-\begin{center}
-\fbox{\begin{minipage}[c][3.5in][c]{0.9\linewidth}
-\centering\color{promptgray}
-Handwritten prediction scan placeholder\par
-\medskip
-Author-created asset to be added in \texttt{latex/assets/}.
-\end{minipage}}
-\end{center}
+The prediction presented here uses the impedance matching technique presented in this course to extend the boundary-boundary interaction presented in section~\ref{sec:3.2 Boundary-Boundary}. The detailed case uses the flyer velocity $u_0 = 1.00~\mathrm{km/s}$, but the same calculations are done for each flyer velocity.
+
+\reportsubsection{Assumptions and Graphical Construction}
+\label{app:prediction:assumptions}
+
+The simplifying assumptions used in this analysis are:
+\begin{enumerate}
+    \item One-dimensional planar motion, initially zero pressure, and
+    hydrodynamic materials with $Y=0$, as in U6.
+    \item Aluminum and tantalum initially move at $u_0$; Material-X and PMMA are
+    at rest. At impact, $t=0$ and $x=0$.
+    \item Tantalum and PMMA are semi-infinite. Their physical $3$ and
+    $10~\mathrm{mm}$ thicknesses do not introduce outer free surfaces here.
+    \item Perfect contacts have continuous $P$ and $u_p$ and move at the matched
+    particle velocity. Every match uses the same principal Hugoniot and
+    reference density for each material, with only horizontal translations
+    or reflections of the curve.
+    \item Only the six prescribed interactions are retained. Secondary
+    aluminum reverberations, higher-order reflections, free-surface returns,
+    and spall are excluded. The final interface state is held constant over
+    the displayed interval.
+\end{enumerate}
+
+The aluminum and Material-X layers retained in the calculation are $4$ and
+$10~\mathrm{mm}$ thick, respectively. The common pressure and particle velocity after match
+$i$ are $P_i$ and $u_i$, with no material subscript because they are shared
+across the interface.
+
+For a principal shock into initially stationary material, the empirical
+relations are
+\[
+    U_s=c_0+s_1u_p+\frac{s_2}{c_0}u_p^2,
+    \qquad
+    P=\rho_0\left(c_0u_p+s_1u_p^2+\frac{s_2}{c_0}u_p^3\right)
+\]
+The quadratic term in $U_s$ therefore gives a cubic term in the pressure
+relation. 
+
+The equations below follow those presented in U6. The initial boundary--boundary solution is analytical, but subsequent matches are only approximate.
+
+\reportsubsection{Representative Case and Six-Match Sequence}
+\label{app:prediction:sequence}
+
+For $u_0=1.00~\mathrm{km/s}$, the initial match gives
+$P_1=4.37129~\mathrm{GPa}$ and $u_1=0.72275~\mathrm{km/s}$.
+Table~\ref{tab:prediction:initial} reports the two initial shocks. Here $U_s$
+is the positive shock speed relative to the initially unshocked material,
+$U_{s,\mathrm{LAB}}$ is the signed laboratory speed, and $\rho_0U_s$ is the
+shock impedance.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Initial boundary--boundary match for $u_0=1.00~\mathrm{km/s}$.}
+    \label{tab:prediction:initial}
+    \small
+    \begin{tabular}{lrrrrr}
+        \toprule
+        Material & $P_1$ & $u_1$ & $U_s$ & $U_{s,\mathrm{LAB}}$ & $\rho_0U_s$ \\
+        & $[\mathrm{GPa}]$ & $[\mathrm{km/s}]$ & $[\mathrm{km/s}]$
+        & $[\mathrm{km/s}]$ & $[\mathrm{GPa}/(\mathrm{km/s})]$ \\
+        \midrule
+        Aluminum  & 4.37129 & 0.72275 & 5.67151 & $-4.67151$ & 15.76680 \\
+        Material-X & 4.37129 & 0.72275 & 3.78006 & 3.78006 & 6.04810 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+The six retained matches are written explicitly below, in chronological order.
+Each pair of pressure expressions is set equal and solved numerically for the indicated
+$u_i$; substitution then gives $P_i$.
+
+\begin{enumerate}
+    \item \textbf{Boundary--boundary: aluminum/Material-X impact.}
+    \[
+        \begin{aligned}
+        P_1={}&2.78\Bigl[5.30(u_0-u_1)
+                     +1.34(u_0-u_1)^2\Bigr]\\
+            ={}&1.60\left[2.50u_1+1.80u_1^2
+                     -\frac{0.10}{2.50}u_1^3\right].
+        \end{aligned}
+    \]
+
+    \item \textbf{Wave--boundary: the aluminum shock reaches tantalum/aluminum.}
+    \[
+        \begin{aligned}
+        P_2={}&16.65\Bigl[3.40(u_0-u_2)
+                       +1.20(u_0-u_2)^2\Bigr]\\
+            ={}&2.78\Bigl[5.30(u_2-2u_1+u_0)+1.34(u_2-2u_1+u_0)^2\Bigr].
+        \end{aligned}
+    \]
+
+    \item \textbf{Wave--boundary: the second aluminum wave reaches
+    aluminum/Material-X.}
+    \[
+        \begin{aligned}
+        P_3={}&2.78\Bigl[5.30(2u_2-2u_1+u_0-u_3)+1.34(2u_2-2u_1+u_0-u_3)^2\Bigr]\\
+            ={}&1.60\left[2.50u_3+1.80u_3^2
+                     -\frac{0.10}{2.50}u_3^3\right].
+        \end{aligned}
+    \]
+
+    \item \textbf{Wave--boundary: the first sample wave reaches
+    Material-X/PMMA.}
+    \[
+        \begin{aligned}
+        P_4={}&1.60\Bigl[2.50(2u_1-u_4)
+                     +1.80(2u_1-u_4)^2-\frac{0.10}{2.50}(2u_1-u_4)^3\Bigr]\\
+            ={}&1.187\Bigl[2.55u_4+1.54u_4^2\Bigr].
+        \end{aligned}
+    \]
+
+    \item \textbf{Wave--wave: the second sample wave meets the reflected
+    first sample wave.}
+    \[
+        \begin{aligned}
+        P_5={}&1.60\Bigl[2.50(2u_3-u_5)
+                     +1.80(2u_3-u_5)^2-\frac{0.10}{2.50}(2u_3-u_5)^3\Bigr]\\
+            ={}&1.60\Bigl[2.50(u_5-2u_4+2u_1)+1.80(u_5-2u_4+2u_1)^2-\frac{0.10}{2.50}(u_5-2u_4+2u_1)^3\Bigr].
+        \end{aligned}
+    \]
+    Which reduces to
+    \[
+        u_5=u_3+u_4-u_1.
+        \label{eq:prediction:match5velocity}
+    \]
+
+    \item \textbf{Wave--boundary: the resulting right-going sample wave
+    reaches Material-X/PMMA.}
+    \[
+        \begin{aligned}
+        P_6={}&1.60\Bigl[2.50(2u_3-u_6)
+                     +1.80(2u_3-u_6)^2-\frac{0.10}{2.50}(2u_3-u_6)^3\Bigr]\\
+            ={}&1.187\Bigl[2.55u_6+1.54u_6^2\Bigr].
+        \end{aligned}
+    \]
+\end{enumerate}
+
+The matched values and event locations are listed in
+Table~\ref{tab:prediction:matches}. 
+
+\begin{table}[htbp]
+    \centering
+    \caption{Six graphical matches for $u_0=1.00~\mathrm{km/s}$.}
+    \label{tab:prediction:matches}
+    \small
+    \begin{tabular}{clrrrr}
+        \toprule
+        $i$ & Location & $t~[\mu\mathrm{s}]$ & $x~[\mathrm{mm}]$
+              & $P_i~[\mathrm{GPa}]$ & $u_i~[\mathrm{km/s}]$ \\
+        \midrule
+        1 & Al/Material-X & 0.00000 & 0.00000 & 4.37129 & 0.72275 \\
+        2 & Ta/Al & 0.70528 & $-3.29472$ & 7.09960 & 0.87970 \\
+        3 & Al/Material-X & 1.38409 & 1.00036 & 6.17512 & 0.93171 \\
+        4 & Material-X/PMMA & 2.64546 & 10.00000 & 3.66772 & 0.81278 \\
+        5 & Within Material-X & 3.24274 & 8.69949 & 5.36886 & 1.02173 \\
+        6 & Material-X/PMMA & 3.77523 & 10.91825 & 5.16295 & 1.04554 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Figure~\ref{fig:prediction:tx} shows the prescribed wave trajectories and moving
+interfaces. Outgoing branches outside the six retained matches do not generate
+additional interactions in this prediction.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=4in]{assets/prediction_tx_1p00.png}
+    \caption{Time--position prediction for $u_0=1.00~\mathrm{km/s}$. Numbered points identify the six retained matches; additional interactions are outside the prescribed sequence.}
+    \label{fig:prediction:tx}
+\end{figure}
+
+\reportsubsection{Interface-Velocity and PDV Prediction}
+\label{app:prediction:pdv}
+
+The predicted Material-X/PMMA interface particle velocity is
+\begin{equation}
+    u_p(t)=
+    \begin{cases}
+        0,       & 0\leq t<t_4,\\
+        u_4, & t_4\leq t<t_6,\\
+        u_6, & t\geq t_6,
+    \end{cases}
+    \label{eq:prediction:pdv}
+\end{equation}
+with the final level held over the plotted interval. For
+$u_0=1.00~\mathrm{km/s}$, the first rise occurs at
+$t_4=2.64546~\mu\mathrm{s}$ to $u_4=0.81278~\mathrm{km/s}$;
+the second occurs at $t_6=3.77523~\mu\mathrm{s}$ to
+$u_6=1.04554~\mathrm{km/s}$. The intermediate plateau lasts approximately
+$1.12977~\mu\mathrm{s}$.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Graphical predictions of the two sample/window velocity steps.}
+    \label{tab:prediction:pdv}
+    \small
+    \begin{tabular}{rrrrr}
+        \toprule
+        $u_0~[\mathrm{km/s}]$ & $t_4~[\mu\mathrm{s}]$ & $u_4~[\mathrm{km/s}]$
+                                & $t_6~[\mu\mathrm{s}]$ & $u_6~[\mathrm{km/s}]$ \\
+        \midrule
+        1.00 & 2.64546 & 0.81278 & 3.77523 & 1.04554 \\
+        1.25 & 2.45717 & 0.99875 & 3.53040 & 1.29036 \\
+        1.50 & 2.29830 & 1.18034 & 3.32222 & 1.53065 \\
+        1.75 & 2.16208 & 1.35828 & 3.14221 & 1.76709 \\
+        2.00 & 2.04369 & 1.53314 & 2.98440 & 2.00022 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+Figure~\ref{fig:prediction:pdv} compares all five histories. Higher initial flyer
+velocities produce larger velocity steps and earlier arrivals. The two major steps are
+predicted here; the minor features anticipated in the introduction are outside
+this six-match approximation.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=4in]{assets/prediction_pdv.png}
+    \caption{Idealized Material-X/PMMA interface-velocity histories from the
+    six-match graphical construction for the five initial flyer velocities. This analysis was performed on Saturday December 5th 2026.}
+    \label{fig:prediction:pdv}
+\end{figure}

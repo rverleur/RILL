@@ -159,3 +159,129 @@ Files touched: the ignored repository-root `.venv/`, `python/README.md`,
 `AI_USAGE.md`, and `latex/sections/07_reproducibility.tex`. Package inventories,
 downloaded wheels, and installation logs were stored temporarily outside the
 repository. No hydrocode or test implementation was edited.
+
+## December 5, 2026: First timestep conceptual explanation
+
+Tool: **Codex**. No additional model label was supplied by the author for this
+session. Read-only AI subagent assistance inspected velocity initialization.
+
+The author asked how to obtain the first timestep and whether to use it for the
+first velocity update before averaging adjacent timesteps on later cycles.
+Codex read the assignment ground rules, hydrocode equation handout, and existing
+initialization/integrator code. It explained the handout's initial half-step
+velocity convention, the spacing between successive velocity times, and the
+role of the specified zero initial pressure and artificial viscosity. The
+explanation distinguished that convention from starting with a time-zero
+velocity under nonzero acceleration. No solver or test code was changed.
+
+Files changed: `AI_USAGE.md` and `latex/sections/07_reproducibility.tex`.
+Temporary handout previews were generated outside the repository; the report
+PDF was not rebuilt.
+
+## December 5, 2026: Review of the author's half_step implementation
+
+Tool: **Codex**, with read-only AI subagent review. The author requested review
+of `half_step` and duplicated initial timesteps, explicitly treating the
+commented array append as correctly implemented and excluding its implementation.
+Codex reviewed the existing momentum, position, and density expressions and
+array initialization. A temporary in-memory invocation using the existing input
+fixture reproduced a density operand shape mismatch and inspected initial
+timesteps and empty parent arrays. The review also identified uninitialized
+ghost pressure/viscosity and parent metadata, and noted that real-cell
+thermodynamic fields await the author's second stage.
+
+Only `AI_USAGE.md` and `latex/sections/07_reproducibility.tex` were changed.
+No solver code, array-joining implementation, or tests were written or modified;
+the report PDF was not rebuilt.
+
+## December 5, 2026: NumPy storage and aliasing explanation
+
+Tool: **Codex**, with read-only AI subagent review. The author asked how to
+avoid allocating growing history arrays at every timestep after changing new
+state initialization and correcting the density indexing. Codex reviewed the
+current assignments and explained Python aliasing, NumPy views, and general
+storage tradeoffs: reserving capacity, growing capacity occasionally, storing
+snapshots in a list, or reusing working buffers when full history is not needed.
+Official NumPy documentation was consulted. A temporary invocation using the
+existing fixture confirmed that the revised density expression runs but writes
+through a view into the stored old density; a separate reference check showed
+how field rebinding differs from writing into an array slice.
+
+Only `AI_USAGE.md` and `latex/sections/07_reproducibility.tex` were changed.
+No storage implementation, numerical update, or tests were written or modified;
+the report PDF was not rebuilt.
+
+## December 5, 2026: Copy methods and custom append semantics
+
+Tool: **Codex**, with read-only AI subagent review. The author asked whether a
+custom copy method would fix state aliasing, how custom datatypes could support
+append/concatenate, and how to retain history without predicting the number of
+adaptive timesteps. Codex explained independent dataclass/array copies, shared
+object references in parent arrays, and the difference between an explicit
+custom method and NumPy's `__array_function__` dispatch. It discussed the copying
+cost of repeated concatenation and the alternatives of independent snapshots in
+a growing list or capacity that grows when full, using official NumPy/Python
+documentation. No copy, append, storage, solver, or test implementation was
+supplied. Only `AI_USAGE.md` and `latex/sections/07_reproducibility.tex` were
+changed; the report PDF was not rebuilt.
+
+## December 5, 2026: Review of implemented copy methods
+
+Tool: **Codex**, with read-only AI subagent review. The author requested
+verification of the new `GridFaces.copy` and `GridCenters.copy` methods.
+Inspection and temporary in-memory checks using the existing input fixture
+showed that both create new dataclass wrappers but share all array storage;
+changing copied velocity or density changed the original values. Codex
+explained that individual arrays need copying and observed that `half_step`
+still uses direct assignment instead of calling the methods. Only
+`AI_USAGE.md` and `latex/sections/07_reproducibility.tex` were changed. No
+datatype, solver, or test implementation was modified, and the report PDF was
+not rebuilt.
+
+## December 5, 2026: GridFaces concat review and equivalent GridCenters method
+
+Tool: **Codex**, with read-only AI subagent review. The author asked Codex to
+verify the author's `GridFaces.concat` method for appending a new timestep and,
+if correct, write the equivalent method for `GridCenters`. Codex confirmed the
+existing two-dimensional array convention and added `GridCenters.concat`,
+applying the author's field-wise concatenation pattern to all seven fields.
+Temporary in-memory checks with the existing mesh fixture verified field order,
+single and repeated appends, independent result storage, parent references,
+ghost rows, and unchanged inputs. No numerical update expressions, integration
+call sites, or test files were changed.
+
+Files changed: `python/rill/datatypes.py`, `AI_USAGE.md`, and
+`latex/sections/07_reproducibility.tex`. The report PDF was not rebuilt.
+
+## December 5, 2026: Review of completed half_step updates and storage
+
+Tool: **Codex**, with read-only AI subagent review. The author asked whether
+`half_step` correctly updates velocity, position, and density and stores them
+in the integrator's face and center histories. Codex reviewed the existing
+expressions, copy methods, and append calls. Temporary in-memory checks used
+the existing initialized fixture and a controlled nonzero-pressure/viscosity
+input with unequal timesteps. These checks covered expected face motion,
+cell mass consistency, momentum balance, appended shapes and field order,
+unchanged prior history, independent time columns, parent references, and zero
+ghost mass/pressure/viscosity. The review found no issue in the requested
+updates and storage and distinguished these checks from validation of the
+unfinished thermodynamic stage or a complete simulation.
+
+Only `AI_USAGE.md` and `latex/sections/07_reproducibility.tex` were changed.
+No solver code or test files were changed, and the report PDF was not rebuilt.
+
+## December 5, 2026: Static review of full_step energy and pressure
+
+Tool: **Codex**, with read-only AI subagent review. The author requested a
+review of the unfinished `full_step` energy and pressure expressions, including
+whether `Material.state` accepts array inputs, explicitly without running the
+code. Codex inspected the source, equation handout, and official SciPy/NumPy
+documentation. It confirmed the energy transcription and its array-view write,
+conditional on the existing step order. It identified object-array attribute
+access, scalar control flow/root-solving in `state`, inclusion of ghost cells,
+and pressure-field rebinding rather than writing into stored array contents.
+The scalar EOS algebra was distinguished from these calling/storage issues.
+No Python code, solver, or tests were run, and no implementation was changed.
+
+Only `AI_USAGE.md` and `latex/sections/07_reproducibility.tex` were changed.
+The report PDF was not rebuilt.

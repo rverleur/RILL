@@ -41,6 +41,20 @@ class Material:     # Dataclass to hold material properties and state equations
         
         return p, U_s, u_p
 
+    def dph(self, v, U_s):
+        eta = 1-v/self.v_0
+        return (-U_s**2/self.v_0**2)*(1+self.s_1*eta+2*self.s_2/self.c_0*eta**2*U_s)/(1-self.s_1*eta-2*self.s_2/self.c_0*eta**2*U_s)
+
+    def ph(self, v, U_s):
+        eta = 1-v/self.v_0
+        return eta*U_s**2/self.v_0
+
+    def deh(self, v, U_s):
+        return 1/2*((self.v_0-v)*self.dph(v, U_s)-self.ph(v, U_s))
+
+    def sound_speed(self, v, U_s, P):
+        return v*np.sqrt(self.rho_0*self.gamma_0*(P+self.deh(v, U_s))-self.dph(v, U_s))
+
 @dataclass
 class Slab:                 # Dataclass to hold slab objects
     name: str               # Slab name for easy identification
@@ -56,8 +70,26 @@ class Slab:                 # Dataclass to hold slab objects
 class SolverSetup:          # Dataclass to hold solver settings
     t_start: float          # Simulation start time [us]
     t_end: float            # Simulation end time [us]
-    dt: float               # Simulation time step [us]
     dx: float               # Initial cell width [mm]
+
+
+def empty_like(template: "GridFaces" or "GridCenters"):
+    if isinstance(template, GridFaces):
+        position = np.empty_like(template.position)
+        velocity = np.empty_like(template.velocity)
+        parent = np.empty_like(template.parent)
+        return GridFaces(position=position, velocity=velocity, parent=parent)
+    elif isinstance(template, GridCenters):
+        mass = np.empty_like(template.mass)
+        density = np.empty_like(template.density)
+        energy = np.empty_like(template.energy)
+        pressure = np.empty_like(template.pressure)
+        viscosity = np.empty_like(template.viscosity)
+        sound_speed = np.empty_like(template.sound_speed)
+        parent = np.empty_like(template.parent)
+        return GridCenters(mass=mass, density=density, energy=energy,
+                           pressure=pressure, viscosity=viscosity,
+                           sound_speed=sound_speed, parent=parent)
 
 @dataclass
 class GridFaces:             # Datatype for a grid face
@@ -91,7 +123,16 @@ class GridFaces:             # Datatype for a grid face
         if isinstance(i, (int, np.integer)):
             # If i is -1, slice(-1, None) grabs from the last element to the end
             return slice(i, None) if i == -1 else slice(i, i + 1)
-        return i
+        return
+    def copy(self):
+        pos = self.position.copy()
+        vel = self.velocity.copy()
+        par = self.parent.copy()
+        return GridFaces(position=pos, velocity=vel, parent=par)
+    def concat(self, new: "GridFaces") -> "GridFaces":
+        return GridFaces(position=np.concatenate((self.position, new.position), axis=-1),
+                         velocity=np.concatenate((self.velocity, new.velocity), axis=-1),
+                         parent = np.concatenate((self.parent, new.parent), axis=-1))
 
 @dataclass
 class GridCenters:           # Datatype for a grid cell center
@@ -101,7 +142,7 @@ class GridCenters:           # Datatype for a grid cell center
     pressure: np.ndarray[float]         # pressure [GPa]
     viscosity: np.ndarray[float]        # viscosity [GPa]
     sound_speed: np.ndarray[float]      # sound speed [km/s]
-    Parent: np.ndarray[Slab or None] or None
+    parent: np.ndarray[Slab or None] or None
     def __len__(self) -> int:
         return len(self.mass)
     def __getitem__(self, idx) -> "GridCenters":
@@ -130,3 +171,36 @@ class GridCenters:           # Datatype for a grid cell center
             # If i is -1, slice(-1, None) grabs from the last element to the end
             return slice(i, None) if i == -1 else slice(i, i + 1)
         return i
+    def copy(self):
+        mas = self.mass.copy()
+        den = self.density.copy()
+        ene = self.energy.copy()
+        pre = self.pressure.copy()
+        vis = self.viscosity.copy()
+        sos = self.sound_speed.copy()
+        par = self.parent.copy()
+        return GridCenters(mass=mas, density=den, energy=ene, pressure=pre, viscosity=vis, sound_speed=sos, parent=par)
+
+    def concat(self, new: "GridCenters") -> "GridCenters":
+        return GridCenters(
+            mass=np.concatenate((self.mass, new.mass), axis=-1),
+            density=np.concatenate((self.density, new.density), axis=-1),
+            energy=np.concatenate((self.energy, new.energy), axis=-1),
+            pressure=np.concatenate((self.pressure, new.pressure), axis=-1),
+            viscosity=np.concatenate((self.viscosity, new.viscosity), axis=-1),
+            sound_speed=np.concatenate((self.sound_speed, new.sound_speed), axis=-1),
+            parent=np.concatenate((self.parent, new.parent), axis=-1),
+        )
+    def state(self):
+        def cell_state(parent, density, energy):
+            return parent.material.state(1.0/density, energy)
+
+        evaluate = np.vectorize(cell_state, otypes=[float, float, float])
+
+        return evaluate(self.parent, self.density, self.energy)
+
+    def update_sound_speed(self, U_s):
+        def cell_speed(parent, density, shock_speed, pressure):
+            return parent.material.sound_speed(1.0 / density, shock_speed, pressure)
+        evaluate = np.vectorize(cell_speed, otypes=[float])
+        return evaluate(self.parent, self.density, U_s, self.pressure)

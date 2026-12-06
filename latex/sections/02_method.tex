@@ -1,13 +1,185 @@
 \reportsection{Numerical Method}
-\placeholder{Write this section yourself. The assignment prohibits AI assistance
-with the numerical method, discretization, and update scheme.}
+The numerical formulation follows the course hydrocode equation
+handout~\cite{hydrocode-handout}. The principal update equations are reproduced
+below; the associated continuum-mechanics derivations are presented in the
+Lecture 19 addendum~\cite{lecture19}.
+
+The hydrocode uses a staggered-grid leapfrog integrator. Position and velocity
+are associated with cell faces, while density, pressure, specific internal
+energy, sound speed, and artificial viscosity are associated with cell centers.
+Each cell also carries a fixed mass per unit area~\cite[pp.~1--2]{hydrocode-handout}.
+
+The consistent units in Table~\ref{tab:units} avoid conversion factors in the
+update equations~\cite[p.~1]{hydrocode-handout}. The material velocity $u$ is
+distinct from the Hugoniot particle velocity $u_p$ used in the EOS reference
+relations~\cite[p.~3]{hydrocode-handout}.
+\begin{table}[!htbp]
+    \centering
+    \caption{Consistent computational units.}
+    \label{tab:units}
+    \begin{tabular}{lll}
+        \toprule
+        Parameter & Variable & Units \\
+        \midrule
+        Position & $x$ & $\mathrm{mm}$ \\
+        Time & $t$ & $\mu\mathrm{s}$ \\
+        Density & $\rho$ & $\mathrm{g/cm^3}$ \\
+        Specific volume & $V$ & $\mathrm{cm^3/g}$ \\
+        Material velocity & $u$ & $\mathrm{km/s}$ \\
+        Hugoniot particle velocity & $u_p$ & $\mathrm{km/s}$ \\
+        Shock velocity & $U_s$ & $\mathrm{km/s}$ \\
+        Sound speed & $c$ & $\mathrm{km/s}$ \\
+        Pressure & $P$ & $\mathrm{GPa}$ \\
+        Artificial viscosity & $q$ & $\mathrm{GPa}$ \\
+        Specific internal energy & $e$ & $\mathrm{MJ/kg}$ \\
+        Cell mass per unit area & $M$ & $\mathrm{g/cm^3}\cdot\mathrm{mm}$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
 
 \reportsubsection{Governing Model and Discretization}
-\placeholder{Present and explain your selected artificial-viscosity formulation,
-equations of state, variable placement, and discretization, with citations to
-the assigned references and applicable public sources.}
+The governing equations follow the continuum-mechanics development in
+Lecture 19~\cite{lecture19}. Related one-dimensional finite-difference
+formulations are described by Wilkins for KO~\cite[Apps.~A--B]{wilkins1999}
+and by Mader and Gage for SIN~\cite[Sec.~II]{mader-gage1967}. The course handout
+is the direct source for the equations reproduced here. In particular, the
+project distinguishes its Mie--Gr\"uneisen EOS from the polynomial EOS and
+constant-$\Gamma$ convention in Wilkins' Appendix B~\cite[Sec.~2]{project-handout}.
 
 \reportsubsection{Time Advancement and Boundary Treatment}
-\placeholder{Explain your own implemented update scheme, time-step control,
-initial/interface/boundary treatment, and handling of the required pressure floor
-and first tensile state. Supply your reasoning and implementation details.}
+The leapfrog scheme staggers the velocity and thermodynamic updates in time.
+For a quantity $a_k^n$, the superscript denotes the time level and the subscript
+denotes the spatial location. Integer $k$ identifies a cell center and
+$k\pm\tfrac12$ identifies a face. Velocity is stored at half-integer time
+levels; face positions and the cell-centered state are stored at integer time
+levels~\cite[p.~2]{hydrocode-handout}.
+
+The initial conditions are taken from the input deck. Where adjacent cells have
+different prescribed initial velocities, the initial face velocity is obtained
+by the momentum-weighted relation given in the handout~\cite[p.~1]{hydrocode-handout}:
+\[
+u_{k+\frac12}^{-\frac12}
+=\frac{M_k u_{0,k}+M_{k+1}u_{0,k+1}}{M_k+M_{k+1}}.
+\]
+For equal initial widths of the two adjacent cells, the common width cancels,
+giving
+\[
+u_{k+\frac12}^{-\frac12}
+=\frac{\rho_{0,k}u_{0,k}+\rho_{0,k+1}u_{0,k+1}}
+       {\rho_{0,k}+\rho_{0,k+1}}.
+\]
+The mass-weighted form applies when the adjacent widths differ. At an interior
+face whose neighboring cells have the same initial velocity, the weighted
+velocity equals that common value. For the assigned initial velocity profile,
+the discontinuity occurs at the impact interface.
+
+The following update equations are reproduced from the course
+handout~\cite[pp.~2--4]{hydrocode-handout}. Here $M_k$ is fixed and
+$V_k^{n+1}=1/\rho_k^{n+1}$. The velocity equation retains the handout's
+displayed $\Delta t^n$ notation; its variable-timestep qualification is
+discussed after the update equations.
+
+The face velocity is updated according to the following equation:
+\[
+u_{k+\frac12}^{n+\frac12}
+=u_{k+\frac12}^{n-\frac12}
++\frac{2\Delta t^n}{M_k+M_{k+1}}
+\left[(P_k^n-P_{k+1}^n)+(q_k^n-q_{k+1}^n)\right].
+\]
+
+The face position is advanced using the updated face velocity:
+\[
+x_{k+\frac12}^{n+1}
+=x_{k+\frac12}^{n}+u_{k+\frac12}^{n+\frac12}\Delta t^n.
+\]
+
+The cell density is updated from the fixed cell mass per unit area and the
+new cell width:
+\[
+\rho_k^{n+1}
+=\frac{M_k}{x_{k+\frac12}^{n+1}-x_{k-\frac12}^{n+1}}.
+\]
+
+The specific internal energy is updated from the total-energy balance:
+\[
+\begin{aligned}
+e_k^{n+1}={}&e_k^n\\
+&+\frac{\Delta t^n}{M_k}
+\left[\frac{M_kP_{k-1}^n+M_{k-1}P_k^n}{M_k+M_{k-1}}
++\frac{q_k^n+q_{k-1}^n}{2}\right]
+u_{k-\frac12}^{n+\frac12}\\[0.5em]
+&-\frac{\Delta t^n}{M_k}
+\left[\frac{M_{k+1}P_k^n+M_kP_{k+1}^n}{M_k+M_{k+1}}
++\frac{q_k^n+q_{k+1}^n}{2}\right]
+u_{k+\frac12}^{n+\frac12}\\[0.5em]
+&+\frac18\left[\left(u_{k+\frac12}^{n-\frac12}
+                     +u_{k-\frac12}^{n-\frac12}\right)^2
+-\left(u_{k+\frac12}^{n+\frac12}
+       +u_{k-\frac12}^{n+\frac12}\right)^2\right].
+\end{aligned}
+\]
+
+The cell pressure is evaluated from the material's EOS at the updated density
+and specific internal energy:
+\[
+P_k^{n+1}=P\!\left(\rho_k^{n+1},e_k^{n+1}\right).
+\]
+The tensile-state reporting and pressure floor described below are applied
+after evaluating the EOS pressure.
+
+The isentropic sound speed is evaluated at the updated cell state:
+\[
+c_k^{n+1}=\frac{1}{\rho_k^{n+1}}
+\sqrt{\rho_0\Gamma_0\left[P_k^{n+1}+\frac{de_H}{dV}\right]
+-\frac{dP_H}{dV}}.
+\]
+The Hugoniot derivatives are evaluated at $V_k^{n+1}$, using the reference
+density and Gr\"uneisen parameter of the cell's material.
+
+For the artificial-viscosity update, the velocity jump across the cell is
+defined as
+\[
+\Delta u_k=u_{k-\frac12}^{n+\frac12}-u_{k+\frac12}^{n+\frac12}.
+\]
+When both $\Delta u_k>0$ and $\rho_k^{n+1}-\rho_k^n>0$, the artificial viscosity
+is updated using the following linear and quadratic terms:
+\[
+q_k^{n+1}
+=B_L\rho_k^{n+1}c_k^{n+1}|\Delta u_k|
++B_Q\rho_k^{n+1}(\Delta u_k)^2.
+\]
+Otherwise, the artificial viscosity is set to zero:
+\[
+q_k^{n+1}=0.
+\]
+The handout gives $B_L=0.1$ and $B_Q=2$ as default artificial-viscosity
+coefficients~\cite[p.~4]{hydrocode-handout}.
+
+The velocity update spans $n-\tfrac12$ to $n+\tfrac12$, whereas $\Delta t^n$
+spans $n$ to $n+1$. For a fixed timestep these intervals are equal. For varying
+timesteps, the handout identifies
+$\tfrac12(\Delta t^{n-1}+\Delta t^n)$ as the time-centered interval for the
+velocity update~\cite[p.~2]{hydrocode-handout}.
+
+The timestep is controlled by the CFL condition~\cite[p.~4]{hydrocode-handout}:
+\[
+\Delta t_k=
+\frac{x_{k+\frac12}^{n+1}-x_{k-\frac12}^{n+1}}
+{\left|\frac12\left(u_{k-\frac12}^{n+\frac12}
+                    +u_{k+\frac12}^{n+\frac12}\right)\right|+c_k^{n+1}}.
+\]
+The minimum over all cells supplies the most restrictive allowable timestep,
+\[
+\Delta t_{\mathrm{CFL}}=\min_k\left(\Delta t_k\right).
+\]
+The next timestep uses the handout's safety factor:
+\[
+\Delta t^{n+1}=0.6\Delta t_{\mathrm{CFL}}.
+\]
+
+The handout prescribes void ghost cells at both exterior boundaries with
+$M=P=q=0$, representing free surfaces. At material interfaces, neighboring
+cells share a face and each cell uses its own EOS~\cite[p.~5]{hydrocode-handout}.
+The project requires recording the first cell with negative EOS pressure and
+its occurrence time before applying the $P\geq0$ floor and continuing. It also
+requires marking that time on the PDV trace~\cite[Sec.~3]{project-handout}.
