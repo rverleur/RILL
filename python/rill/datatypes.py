@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field, fields
+from typing import Any, Self
 
 import numpy as np
 
@@ -36,10 +37,15 @@ class Material:  # Dataclass to hold material properties and state equations
         self.gamma_0 = gamma_0
         self.v_0 = 1 / self.rho_0 if self.rho_0 > 0 else None
 
-    def u_s(self, u_p):  # Empirical Hugoniot
+    def u_s(self, u_p) -> float | np.ndarray[Any, Any]:  # Empirical Hugoniot
         return self.c_0 + self.s_1 * u_p + self.s_2 / self.c_0 * u_p**2
 
-    def state(self, v, e):  # Mie-Gruneisen EOS
+    def state(
+        self, v, e
+    ) -> tuple[
+        float | np.ndarray[Any, Any], float | np.ndarray[Any, Any], float | np.ndarray[Any, Any]
+    ]:
+        # Mie-Gruneisen EOS
         if np.ndim(v) == 0 and np.ndim(e) == 0 and v == self.v_0:
             return self.rho_0 * self.gamma_0 * e, self.c_0, 0.0
         v, e = np.broadcast_arrays(v, e)
@@ -53,7 +59,7 @@ class Material:  # Dataclass to hold material properties and state equations
 
         return p, U_s, u_p
 
-    def dph(self, v, U_s):
+    def dph(self, v, U_s) -> float | np.ndarray[Any, Any]:
         eta = 1 - v / self.v_0
         return (
             (-(U_s**2) / self.v_0**2)
@@ -61,14 +67,14 @@ class Material:  # Dataclass to hold material properties and state equations
             / (1 - self.s_1 * eta - 2 * self.s_2 / self.c_0 * eta**2 * U_s)
         )
 
-    def ph(self, v, U_s):
+    def ph(self, v, U_s) -> float | np.ndarray[Any, Any]:
         eta = 1 - v / self.v_0
         return eta * U_s**2 / self.v_0
 
-    def deh(self, v, U_s):
+    def deh(self, v, U_s) -> float | np.ndarray[Any, Any]:
         return 1 / 2 * ((self.v_0 - v) * self.dph(v, U_s) - self.ph(v, U_s))
 
-    def sound_speed(self, v, U_s, P):
+    def sound_speed(self, v, U_s, P) -> float | np.ndarray[Any, Any]:
         v, U_s, P = np.broadcast_arrays(v, U_s, P)
         dph = self.dph(v, U_s)
         deh = 1 / 2 * ((self.v_0 - v) * dph - self.ph(v, U_s))
@@ -166,7 +172,7 @@ class SolverSetup:  # Dataclass to hold solver settings
         self.dx = 1 / self.resolution if self.resolution is not None else None
 
 
-def empty_like(template: GridFaces or GridCenters):
+def empty_like(template: GridFaces | GridCenters) -> GridFaces | GridCenters:
     if isinstance(template, GridFaces):
         position = np.empty_like(template.position)
         velocity = np.empty_like(template.velocity)
@@ -204,7 +210,7 @@ class _GridHistory:
     def __len__(self) -> int:
         return len(getattr(self, self._dynamic[0]))
 
-    def __getitem__(self, idx):
+    def __getitem__(self, idx) -> Self:
         if not isinstance(idx, tuple):
             idx = (idx,)
         normalized_idx = tuple(
@@ -232,7 +238,7 @@ class _GridHistory:
                 ]
         return result
 
-    def copy(self):
+    def copy(self) -> Self:
         copied = {}
         for f in fields(self):
             value = getattr(self, f.name)
@@ -242,7 +248,7 @@ class _GridHistory:
             result._groups = self._groups
         return result
 
-    def concat(self, new):
+    def concat(self, new: Self) -> Self:
         used = getattr(self, self._dynamic[0]).shape[1]
         count = getattr(new, self._dynamic[0]).shape[1]
         capacity = self._buffers[self._dynamic[0]].shape[1] if self._buffers else 0
@@ -261,7 +267,7 @@ class _GridHistory:
             setattr(self, name, self._buffers[name][:, : used + count])
         return self
 
-    def trim(self):
+    def trim(self) -> Self:
         self._buffers = {name: getattr(self, name).copy(order="F") for name in self._dynamic}
         for name, values in self._buffers.items():
             setattr(self, name, values)
@@ -270,21 +276,21 @@ class _GridHistory:
 
 @dataclass
 class GridFaces(_GridHistory):  # Datatype for a grid face
-    position: np.ndarray[float]  # Position of face
-    velocity: np.ndarray[float]  # Velocity of face
-    parent: np.ndarray[Slab or None] or None
+    position: np.ndarray[Any, Any]  # Position of face
+    velocity: np.ndarray[Any, Any]  # Velocity of face
+    parent: np.ndarray[Any, Any] | None
     _dynamic = ("position", "velocity")
 
 
 @dataclass
 class GridCenters(_GridHistory):  # Datatype for a grid cell center
-    mass: np.ndarray[float]  # cell mass (computed once)
-    density: np.ndarray[float]  # density [g/cm^3]
-    energy: np.ndarray[float]  # energy [MJ/kg]
-    pressure: np.ndarray[float]  # pressure [GPa]
-    viscosity: np.ndarray[float]  # viscosity [GPa]
-    sound_speed: np.ndarray[float]  # sound speed [km/s]
-    parent: np.ndarray[Slab or None] or None
+    mass: np.ndarray[Any, Any]  # cell mass (computed once)
+    density: np.ndarray[Any, Any]  # density [g/cm^3]
+    energy: np.ndarray[Any, Any]  # energy [MJ/kg]
+    pressure: np.ndarray[Any, Any]  # pressure [GPa]
+    viscosity: np.ndarray[Any, Any]  # viscosity [GPa]
+    sound_speed: np.ndarray[Any, Any]  # sound speed [km/s]
+    parent: np.ndarray[Any, Any] | None
     _static = ("mass", "parent")
     _dynamic = ("density", "energy", "pressure", "viscosity", "sound_speed")
 
@@ -300,7 +306,7 @@ class GridCenters(_GridHistory):  # Datatype for a grid cell center
                     start = end
         return self._groups
 
-    def state(self):
+    def state(self) -> tuple[np.ndarray[Any, Any], np.ndarray[Any, Any], np.ndarray[Any, Any]]:
         pressure = np.empty_like(self.density, dtype=float)
         U_s = np.empty_like(self.density, dtype=float)
         u_p = np.empty_like(self.density, dtype=float)
@@ -311,7 +317,7 @@ class GridCenters(_GridHistory):  # Datatype for a grid cell center
             )
         return pressure, U_s, u_p
 
-    def update_sound_speed(self, U_s):
+    def update_sound_speed(self, U_s) -> np.ndarray[Any, Any]:
         sound_speed = np.empty_like(self.density, dtype=float)
         for start, stop, material in self._material_groups():
             rows = slice(start, stop)

@@ -28,8 +28,6 @@ class Leapfrog:
         print("Simulating...")
         i = self.faces.position.shape[1] - 1
         while self.t < self.t_end and self.early_stop is None and i < self.setup.cycle_max:
-            if i % 100 == 0:
-                print(f"\tt = {self.t} us")
             previous_time = self.t
             previous_tensile = (self.tensile_time, self.tensile_index)
             self.half_step()

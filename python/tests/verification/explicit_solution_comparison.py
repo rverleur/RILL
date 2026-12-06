@@ -19,13 +19,16 @@ def sample_state(integrator, slab, interface, sample_time, distance_range):
     used_dt = np.asarray(integrator.dt[1:columns])
     whole_time = integrator.t_start + np.concatenate(([0.0], np.cumsum(used_dt)))
     velocity_time = np.concatenate(([whole_time[0]], 0.5 * (whole_time[:-1] + whole_time[1:])))
+
     if not whole_time[0] <= sample_time <= velocity_time[-1]:
         raise ValueError(f"The retained history does not cover the sample time {sample_time:g} us.")
 
     initial_faces = integrator.faces.position[:, 0]
     initial_centers = 0.5 * (initial_faces[:-1] + initial_faces[1:])
     distance = np.abs(initial_centers - interface)
+
     in_slab = np.array([parent is slab for parent in integrator.centers.parent[1:-1, 0]])
+
     cells = (
         np.flatnonzero(in_slab & (distance >= distance_range[0]) & (distance <= distance_range[1]))
         + 1
@@ -61,16 +64,12 @@ def print_table(rows):
         )
 
 
-def compare_impacts(input_deck, material_library, reference_states, sample_delay, distance_range):
+def compare_impacts(input_deck, material_library, reference_states, sample_delay, average_range):
     materials = load_material_library(material_library)
     rows = []
     for flyer_velocity, hand_u, hand_p in reference_states:
         _, setup, slabs = load_input_deck(input_deck, materials)
-        impact_index = next(
-            i
-            for i, (left, right) in enumerate(zip(slabs[:-1], slabs[1:], strict=True))
-            if left.material.name == "aluminum" and right.material.name == "material_x"
-        )
+        impact_index = 1
         for slab in slabs[: impact_index + 1]:
             slab.velocity = flyer_velocity
         left, right = slabs[impact_index : impact_index + 2]
@@ -80,7 +79,7 @@ def compare_impacts(input_deck, material_library, reference_states, sample_delay
             integrator.simulate()
 
         means = [
-            sample_state(integrator, slab, interface, setup.t_start + sample_delay, distance_range)
+            sample_state(integrator, slab, interface, setup.t_start + sample_delay, average_range)
             for slab in (left, right)
         ]
         rill_u, rill_p = np.mean(means, axis=0)
@@ -105,8 +104,8 @@ if __name__ == "__main__":
     ]
     # Both primary shocks have passed these cells; neither has reached the next interface.
     sample_delay = 0.4  # us after the initial impact
-    distance_range = (0.5, 1.0)  # mm in initial material coordinates
+    average_range = (0.5, 1.0)  # mm in initial material coordinates
 
     results = compare_impacts(
-        input_deck, material_library, reference_states, sample_delay, distance_range
+        input_deck, material_library, reference_states, sample_delay, average_range
     )

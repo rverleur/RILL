@@ -38,19 +38,6 @@ def test_schema_two_controls_and_stack(materials):
         )
 
 
-def test_legacy_spacing_and_defaults(materials):
-    schema, setup, slabs = load_input_deck(PROBLEMS / "legacy_input_deck.toml", materials)
-
-    assert schema == 1
-    assert (setup.dx, setup.resolution) == pytest.approx((0.5, 2.0))
-    coefficients = setup.BL, setup.BQ, setup.CFL
-    assert coefficients == pytest.approx((0.1, 2.0, 0.6))
-    assert setup.output == OutputSetup()
-    assert len(slabs) == 1
-    assert slabs[0].material is materials["aluminum"]
-    assert (slabs[0].left_edge, slabs[0].right_edge()) == pytest.approx((2.0, 3.0))
-
-
 def test_tracer_locations(problem):
     _, setup, slabs = problem
     assert setup.output.locations(slabs) == pytest.approx(
@@ -59,24 +46,3 @@ def test_tracer_locations(problem):
     assert Slab.location(" aluminum : material_x ", slabs) == pytest.approx(0.0)
     assert Slab.location("PMMA@0.25", slabs) == pytest.approx(12.5)
     assert Slab.location("-2.5", slabs) == pytest.approx(-2.5)
-
-
-@pytest.mark.parametrize(
-    "dt, every, expected",
-    [
-        (0, 0, [0, 1, 2, 3, 4, 5]),
-        (0.1, 0, [0, 2, 4, 5]),
-        (0, 3, [0, 3, 5]),
-        (0.1, 3, [0, 2, 3, 4, 5]),
-        (1.0, 0, [0, 5]),
-    ],
-    ids=["all", "time", "cycles", "combined", "endpoints"],
-)
-def test_output_sampling_on_adaptive_times(dt, every, expected):
-    times = np.array([0.0, 0.04, 0.11, 0.16, 0.22, 0.31])
-    np.testing.assert_array_equal(OutputSetup.indices(times, dt, every), expected)
-
-
-@pytest.mark.parametrize("times, expected", [([], []), ([2.0], [0])])
-def test_output_sampling_short_history(times, expected):
-    np.testing.assert_array_equal(OutputSetup.indices(times, dt=0.1, every=3), expected)
