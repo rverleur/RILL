@@ -9,7 +9,7 @@ def test_mesh():
     MATERIALS = load_material_library("python/tests/fixtures/materials/material_library.json")
     SCHEMA, SOLVER_SETUP, SLABS = load_input_deck("python/tests/fixtures/problems/input_deck.toml")
 
-    BAD_SETUP = SolverSetup(0.0, 1.0, 1e-6, 0.16289)
+    BAD_SETUP = SolverSetup(0.0, 1.0, 0.16289)
     BAD_SETUP.dx = 0.34673843638
     with pytest.raises(ValueError):
         mesh = Mesh(SLABS, BAD_SETUP)
