@@ -116,7 +116,7 @@ python/
     test_leapfrog.py              Integration, timestep limits, and early stops
     verification/
       test_material_hugoniot.py    EOS consistency for production-deck materials
-      test_explicit_solution.py   Explicit-solution comparison placeholder
+      explicit_solution_comparison.py  IDE script for the initial impact table
     fixtures/
       materials/                  Small material-library inputs
       problems/                   Small problem-definition inputs
@@ -186,8 +186,23 @@ the empirical shock speed, Hugoniot volume, energy, and pressure, then checks th
 ```
 
 These regression and EOS consistency tests do not replace the report's separate
-analytical comparisons and mesh study. The explicit-solution test remains a
-placeholder. AI assistance with the test expansion is recorded in the report.
+analytical comparisons and mesh study. AI assistance with the test expansion is
+recorded in the report.
+
+Run `tests/verification/explicit_solution_comparison.py` directly in the IDE to
+produce the initial aluminum/Material-X impedance-match comparison. It loads the
+production deck and material library, runs the five supplied flyer velocities,
+and prints an aligned console table without plotting or saving files. The main
+block contains the supplied reference states and sampling settings.
+
+The default comparison samples at 0.4 us after impact, using cells initially
+0.5--1.0 mm into each material. For this stack, both primary shocks have passed
+those cells and neither has reached the next interface. Pressure and cell-averaged
+face velocity are interpolated to that time using their separate whole-step and
+half-step clocks. The table averages the two material means equally and reports
+signed percent error as `100 * (RILL - reference) / reference`; both velocity
+columns use km/s. The script raises an error if the retained history does not
+cover the sampling time.
 
 ## Formatting and linting
 
