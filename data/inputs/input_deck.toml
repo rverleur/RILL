@@ -4,7 +4,7 @@ schema_version = 2
 [solver_setup]
 t_start = 0.0                  # us
 t_end = 5.0                    # us; greater than t_start
-resolution = 35.0              # zones/mm; > 0, one spacing for the whole stack
+resolution = 35              # zones/mm; > 0, one spacing for the whole stack
 cycle_max = 1000000            # positive integer
 BL = 0.1                      # linear AV coefficient; >= 0
 BQ = 2.0                      # quadratic AV coefficient; >= 0

@@ -42,8 +42,9 @@ class Material:     # Dataclass to hold material properties and state equations
         return self.c_0+self.s_1*u_p+self.s_2/self.c_0*u_p**2
 
     def state(self, v, e):  # Mie-Gruneisen EOS
-        if v == self.v_0:
+        if np.ndim(v) == 0 and np.ndim(e) == 0 and v == self.v_0:
             return self.rho_0 * self.gamma_0 * e, self.c_0, 0.0
+        v, e = np.broadcast_arrays(v, e)
         eta = 1-v/self.v_0
         discriminant = (1-self.s_1*eta)**2-4*self.s_2*eta**2
         U_s = 2*self.c_0/(1-self.s_1*eta+np.sqrt(discriminant))
@@ -66,10 +67,18 @@ class Material:     # Dataclass to hold material properties and state equations
         return 1/2*((self.v_0-v)*self.dph(v, U_s)-self.ph(v, U_s))
 
     def sound_speed(self, v, U_s, P):
-        radicand = self.rho_0*self.gamma_0*(P+self.deh(v, U_s))-self.dph(v, U_s)
+        v, U_s, P = np.broadcast_arrays(v, U_s, P)
+        dph = self.dph(v, U_s)
+        deh = 1/2*((self.v_0-v)*dph-self.ph(v, U_s))
+        radicand = self.rho_0*self.gamma_0*(P+deh)-dph
         c_squared = v*v*radicand
-        if radicand < 0 or not np.isfinite(c_squared):
-            raise InvalidSoundSpeedError(self.name, c_squared)
+        invalid = np.flatnonzero((radicand < 0) | ~np.isfinite(c_squared))
+        if invalid.size:
+            first = int(invalid[0])
+            error = InvalidSoundSpeedError(self.name, c_squared.flat[first])
+            if c_squared.ndim:
+                error.cell_index = np.unravel_index(first, c_squared.shape)[0]
+            raise error
         return v*np.sqrt(radicand)
 
 @dataclass
@@ -166,51 +175,91 @@ def empty_like(template: "GridFaces" or "GridCenters"):
                            pressure=pressure, viscosity=viscosity,
                            sound_speed=sound_speed, parent=parent)
 
-@dataclass
-class GridFaces:             # Datatype for a grid face
-    position: np.ndarray[float]         # Position of face
-    velocity: np.ndarray[float]         # Velocity of face
-    parent: np.ndarray[Slab or None] or None
+class _GridHistory:
+    _static = ("parent",)
+
+    def __post_init__(self):
+        self._buffers = None
+        for name in self._static:
+            value = getattr(self, name)
+            if isinstance(value, np.ndarray) and value.ndim == 2 and value.shape[1] != 1:
+                setattr(self, name, value[:, :1].copy())
+
     def __len__(self) -> int:
-        return len(self.position)
-    def __getitem__(self, idx) -> "GridFaces":
+        return len(getattr(self, self._dynamic[0]))
+
+    def __getitem__(self, idx):
         if not isinstance(idx, tuple):
             idx = (idx,)
-
         normalized_idx = tuple(
             (slice(i, None) if i == -1 else slice(i, i + 1))
             if isinstance(i, (int, np.integer))
             else i
             for i in idx
         )
-
         sliced_data = {}
         for f in fields(self):
             val = getattr(self, f.name)
             if isinstance(val, np.ndarray):
-                sliced_data[f.name] = val[normalized_idx]
+                key = normalized_idx[:1] if f.name in self._static else normalized_idx
+                sliced_data[f.name] = val[key]
             else:
                 sliced_data[f.name] = val
+        result = type(self)(**sliced_data)
+        if hasattr(self, "_material_groups") and isinstance(normalized_idx[0], slice):
+            start, stop, step = normalized_idx[0].indices(len(self))
+            if step == 1:
+                result._groups = [(max(lo, start)-start, min(hi, stop)-start, material)
+                                  for lo, hi, material in self._material_groups()
+                                  if lo < stop and hi > start]
+        return result
 
-        return GridFaces(**sliced_data)
-
-    def _normalize_index(i):
-        if isinstance(i, (int, np.integer)):
-            # If i is -1, slice(-1, None) grabs from the last element to the end
-            return slice(i, None) if i == -1 else slice(i, i + 1)
-        return
     def copy(self):
-        pos = self.position.copy()
-        vel = self.velocity.copy()
-        par = self.parent.copy()
-        return GridFaces(position=pos, velocity=vel, parent=par)
-    def concat(self, new: "GridFaces") -> "GridFaces":
-        return GridFaces(position=np.concatenate((self.position, new.position), axis=-1),
-                         velocity=np.concatenate((self.velocity, new.velocity), axis=-1),
-                         parent = np.concatenate((self.parent, new.parent), axis=-1))
+        copied = {}
+        for f in fields(self):
+            value = getattr(self, f.name)
+            copied[f.name] = value.copy(order="F") if isinstance(value, np.ndarray) else value
+        result = type(self)(**copied)
+        if hasattr(self, "_groups"):
+            result._groups = self._groups
+        return result
+
+    def concat(self, new):
+        used = getattr(self, self._dynamic[0]).shape[1]
+        count = getattr(new, self._dynamic[0]).shape[1]
+        capacity = self._buffers[self._dynamic[0]].shape[1] if self._buffers else 0
+        if used + count > capacity:
+            capacity = max(1024, capacity)
+            while capacity < used + count:
+                capacity *= 2
+            buffers = {}
+            for name in self._dynamic:
+                values = getattr(self, name)
+                buffers[name] = np.empty((len(self), capacity), dtype=values.dtype, order="F")
+                buffers[name][:, :used] = values
+            self._buffers = buffers
+        for name in self._dynamic:
+            self._buffers[name][:, used:used+count] = getattr(new, name)
+            setattr(self, name, self._buffers[name][:, :used+count])
+        return self
+
+    def trim(self):
+        self._buffers = {name: getattr(self, name).copy(order="F") for name in self._dynamic}
+        for name, values in self._buffers.items():
+            setattr(self, name, values)
+        return self
+
 
 @dataclass
-class GridCenters:           # Datatype for a grid cell center
+class GridFaces(_GridHistory):           # Datatype for a grid face
+    position: np.ndarray[float]         # Position of face
+    velocity: np.ndarray[float]         # Velocity of face
+    parent: np.ndarray[Slab or None] or None
+    _dynamic = ("position", "velocity")
+
+
+@dataclass
+class GridCenters(_GridHistory):         # Datatype for a grid cell center
     mass: np.ndarray[float]             # cell mass (computed once)
     density: np.ndarray[float]          # density [g/cm^3]
     energy: np.ndarray[float]           # energy [MJ/kg]
@@ -218,69 +267,37 @@ class GridCenters:           # Datatype for a grid cell center
     viscosity: np.ndarray[float]        # viscosity [GPa]
     sound_speed: np.ndarray[float]      # sound speed [km/s]
     parent: np.ndarray[Slab or None] or None
-    def __len__(self) -> int:
-        return len(self.mass)
-    def __getitem__(self, idx) -> "GridCenters":
-        if not isinstance(idx, tuple):
-            idx = (idx,)
+    _static = ("mass", "parent")
+    _dynamic = ("density", "energy", "pressure", "viscosity", "sound_speed")
 
-        normalized_idx = tuple(
-            (slice(i, None) if i == -1 else slice(i, i + 1))
-            if isinstance(i, (int, np.integer))
-            else i
-            for i in idx
-        )
+    def _material_groups(self):
+        if not hasattr(self, "_groups"):
+            self._groups = []
+            parents = self.parent[:, 0]
+            start = 0
+            for end in range(1, len(parents)+1):
+                if end == len(parents) or parents[end] is not parents[start]:
+                    material = parents[start].material if parents[start] is not None else None
+                    self._groups.append((start, end, material))
+                    start = end
+        return self._groups
 
-        sliced_data = {}
-        for f in fields(self):
-            val = getattr(self, f.name)
-            if isinstance(val, np.ndarray):
-                sliced_data[f.name] = val[normalized_idx]
-            else:
-                sliced_data[f.name] = val
-
-        return GridCenters(**sliced_data)
-
-    def _normalize_index(i):
-        if isinstance(i, (int, np.integer)):
-            # If i is -1, slice(-1, None) grabs from the last element to the end
-            return slice(i, None) if i == -1 else slice(i, i + 1)
-        return i
-    def copy(self):
-        mas = self.mass.copy()
-        den = self.density.copy()
-        ene = self.energy.copy()
-        pre = self.pressure.copy()
-        vis = self.viscosity.copy()
-        sos = self.sound_speed.copy()
-        par = self.parent.copy()
-        return GridCenters(mass=mas, density=den, energy=ene, pressure=pre, viscosity=vis, sound_speed=sos, parent=par)
-
-    def concat(self, new: "GridCenters") -> "GridCenters":
-        return GridCenters(
-            mass=np.concatenate((self.mass, new.mass), axis=-1),
-            density=np.concatenate((self.density, new.density), axis=-1),
-            energy=np.concatenate((self.energy, new.energy), axis=-1),
-            pressure=np.concatenate((self.pressure, new.pressure), axis=-1),
-            viscosity=np.concatenate((self.viscosity, new.viscosity), axis=-1),
-            sound_speed=np.concatenate((self.sound_speed, new.sound_speed), axis=-1),
-            parent=np.concatenate((self.parent, new.parent), axis=-1),
-        )
     def state(self):
-        def cell_state(parent, density, energy):
-            return parent.material.state(1.0/density, energy)
-
-        evaluate = np.vectorize(cell_state, otypes=[float, float, float])
-
-        return evaluate(self.parent, self.density, self.energy)
+        pressure = np.empty_like(self.density, dtype=float)
+        U_s = np.empty_like(self.density, dtype=float)
+        u_p = np.empty_like(self.density, dtype=float)
+        for start, stop, material in self._material_groups():
+            rows = slice(start, stop)
+            pressure[rows], U_s[rows], u_p[rows] = material.state(1/self.density[rows], self.energy[rows])
+        return pressure, U_s, u_p
 
     def update_sound_speed(self, U_s):
-        def cell_speed(parent, density, shock_speed, pressure, cell_index):
+        sound_speed = np.empty_like(self.density, dtype=float)
+        for start, stop, material in self._material_groups():
+            rows = slice(start, stop)
             try:
-                return parent.material.sound_speed(1.0 / density, shock_speed, pressure)
+                sound_speed[rows] = material.sound_speed(1/self.density[rows], U_s[rows], self.pressure[rows])
             except InvalidSoundSpeedError as error:
-                error.cell_index = int(cell_index)
+                error.cell_index = start + int(error.cell_index)
                 raise
-        evaluate = np.vectorize(cell_speed, otypes=[float])
-        return evaluate(self.parent, self.density, U_s, self.pressure,
-                        np.indices(self.density.shape)[0])
+        return sound_speed

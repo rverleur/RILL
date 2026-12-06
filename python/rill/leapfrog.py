@@ -20,8 +20,8 @@ class Leapfrog:
         self.cycle_limit_reached = False
         self.slabs = slabs
         self.mesh = Mesh(slabs, setup)
-        self.faces = self.mesh.faces
-        self.centers = self.mesh.centers
+        self.faces = self.mesh.faces.copy()
+        self.centers = self.mesh.centers.copy()
         self.update_timestep()
         self.update_timestep()
 
@@ -67,6 +67,8 @@ class Leapfrog:
         self.cycle_limit_reached = bool(i >= self.setup.cycle_max and self.t < self.t_end)
         if self.cycle_limit_reached:
             print(f"Stopped at cycle limit {self.setup.cycle_max}, t = {self.t:.9g} us.")
+        self.faces.trim()
+        self.centers.trim()
 
     def update_timestep(self):
         dx = (self.faces[1:,-1].position-self.faces[:-1,-1].position)
@@ -97,7 +99,6 @@ class Leapfrog:
 
         left_faces = new_faces[:-1]
         right_faces = new_faces[1:]
-        new_centers.mass = old_centers.mass
         new_centers.density[1:-1] = new_centers.mass[1:-1]/(right_faces.position - left_faces.position)
 
         self.faces = self.faces.concat(new_faces)
@@ -126,7 +127,7 @@ class Leapfrog:
         # pressure update from material EOS
         new_centers.pressure[1:-1], U_s , u_p = new_centers[1:-1].state()
         tensile = new_centers.pressure<-1e-8
-        if max(tensile) != 0 and self.tensile_time is None:
+        if self.tensile_time is None and np.any(tensile):
             self.tensile_time = self.t
             self.tensile_index = np.argmax(tensile)
         new_centers.pressure[new_centers.pressure<0] = 0

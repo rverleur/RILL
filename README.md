@@ -2,8 +2,7 @@
 
 ME 697 hydrocode course project, Fall 2026. RILL is named for a small stream.
 
-Current scope: the student's chosen artificial-viscosity option, with a working
-Python prototype followed by a Rust reimplementation for learning. HVRB and
+Current scope: the student's chosen artificial-viscosity option in Python. HVRB and
 reactive simulations are deferred. The assignment's separate, non-code detonation
 analysis remains required.
 
@@ -19,7 +18,6 @@ setup, settings, output files, and the remaining separate report deliverables.
 ```text
 RILL/
   python/              Python hydrocode, runner, plotting, and student tests
-  rust/                Student-authored Rust reimplementation (currently empty)
   data/
     inputs/            Input deck and material library
     reference/         Future data with source attribution
@@ -33,16 +31,16 @@ RILL/
     sections/          Section headings and requirement prompts
     assets/            Author-created assets, including handwritten scans
   build/               Generated report.pdf and all LaTeX build files (ignored)
-  AGENTS.md            Assignment boundaries for future AI assistance
-  AI_USAGE.md          Initial assistance record and file manifest
+  AGENTS.md            Local AI guidance (ignored)
+  AI_USAGE.md          Local assistance record (ignored)
   LICENSE              MIT license for original repository material
 ```
 
 Empty directories are retained with `.gitkeep` files. See
 [python/README.md](python/README.md) for the layout and IDE/environment setup.
-The Rust directory remains empty. Inputs and report-supporting outputs are not
-ignored by Git. Keep the data and source attribution needed to reproduce the
-submitted results in this repository.
+Inputs remain tracked. Generated outputs and local AI guidance/usage files are
+ignored by Git. Include the required generated artifacts separately when submitting
+the report.
 
 ## Build the report
 
@@ -83,19 +81,19 @@ assistance, input/file-I/O plumbing, plotting/formatting, and refactoring
 student-written code; conceptual help and review require judgment. The original
 scaffold used broad file containers as document/file organization. On November
 17, the author additionally requested an AI-arranged empty Python module and
-test-file layout. This assistance is recorded in `AI_USAGE.md` and the report;
+test-file layout. This assistance is recorded in the local `AI_USAGE.md` and the report;
 Section 10 does not state an exception for empty module/test layouts.
 
 The report prompts restate assignment requirements; they do not supply solutions,
 derivations, scientific figures, test procedures, or results. Make and date the
 required handwritten PDV prediction **before running simulations**. Preserve the
 original and include a scan in the report. Update the AI declaration as assistance
-changes; the current record is in `AI_USAGE.md`.
+changes; the local record is in `AI_USAGE.md`, with the declaration in the report.
 
 ## Before submission
 
 - Complete the Python implementation and all required analysis in the student's
-  own work; the later Rust learning exercise does not replace the required case.
+  own work.
 - Supply setup/dependency details and exact instructions for one specified case,
   including its inputs, termination time, and expected output locations. The
   current default case and IDE runner are documented in `python/README.md`.
