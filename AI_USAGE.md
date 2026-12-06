@@ -498,3 +498,83 @@ previews were visually inspected. No simulation was rerun, and no permanent
 test files were added. Files changed: `python/run.py`, `python/rill/plotter.py`,
 `python/README.md`, `README.md`, `AI_USAGE.md`, and
 `latex/sections/07_reproducibility.tex`. The report PDF was not rebuilt.
+
+## December 5, 2026: Schema 2 input controls and saved-run plotting
+
+Tool: **Codex**, with AI subagents implementing dataclass/input/mesh plumbing
+and plotting controls, and inspecting BITWHIZ v1.6.0 source. The author requested
+the supplied reference deck's controls in TOML, excluding Riemann options and
+material definitions, with external material JSON retained. The author expressly
+chose a serial solver and omission of the two OpenMP controls.
+
+Codex added numeric definitions, configurable AV coefficients and CFL, cycle
+limits, origin and tracer location references, per-slab zoning, and initial
+velocity-profile options. Slab dataclasses own profile evaluation and location
+resolution; settings dataclasses own output sampling. Mesh construction now
+supports different cell widths by slab and mass-weighted initial face velocities.
+Profile normalization and zone-count rounding follow the reference implementation.
+The existing timestep and AV expressions now read their coefficients from settings;
+the EOS and negative-sound-speed early-stop rule were retained.
+
+Output controls select tracer and snapshot cadences, palettes and color windows,
+robust/full color ranges, and an optional pressure animation. Exact reference
+color tables, source links, and attribution were added as data. Compressed state
+files support `plots_only` without reintegration. The default schema 2 deck keeps
+2 km/s, 35 zones/mm, and 5 microseconds, with 0.005-microsecond output intervals
+and 35 requested movie frames. Figures remain display-only. The Python and root
+READMEs document the controls and saved-run behavior.
+
+Six existing unit tests passed. Temporary checks covered loader compatibility,
+profiles, local zoning, sampling, configurable coefficients, cycle limits,
+CSV records, state save/load, and the actual runner's `plots_only` path. Short
+integrations of one to three steps were used; three default steps matched the
+pre-refactor arrays within floating-point tolerance. All eleven default figure
+windows rendered noninteractively; a cycle-cutoff preview was visually inspected.
+Previously saved full-run history was also used to check plotting and color
+controls. No full simulation or new permanent scientific verification suite was
+run or added. Test outputs stayed in temporary folders. The report PDF was not
+rebuilt.
+
+Reference source: [BITWHIZ v1.6.0](https://github.com/kitte048/bitwhiz/tree/v1.6.0),
+particularly `src/main/maincode.f95`, `src/modules/dist_mod.f95`,
+`src/modules/deck_mod.f95`, and `src/modules/pics_mod.f95`.
+Files changed: `data/inputs/input_deck.toml`,
+`data/reference/bitwhiz_colormaps.json`, `python/rill/datatypes.py`,
+`python/rill/problem_config.py`, `python/rill/mesh.py`,
+`python/rill/leapfrog.py`, `python/rill/plotter.py`, `python/run.py`,
+`python/README.md`, `README.md`, `AI_USAGE.md`, and
+`latex/sections/07_reproducibility.tex`.
+
+## December 6, 2026: Narrowing schema 2 to the requested controls
+
+Tool: **Codex**, with AI subagents simplifying datatypes/mesh and plotting and
+checking the assignment's figure requirements. The author requested rollback of
+the preceding expanded schema. The current implementation removes saved-state
+save/load and plots-only execution, pressure animation, palette selection and
+custom color tables, configurable color ranges, local zoning, velocity profiles,
+numeric definitions, and stack-origin transformations. Section 8 of the handout
+requires static tracer and pressure time-position figures, not a pressure movie.
+
+Schema 2 now uses the original body/slab layout with explicit body left edges,
+shared uniform velocities, and one global resolution. It retains configurable
+BL, BQ, CFL, cycle limits, named tracer locations, and tracer/snapshot cadence.
+Input validity and range checks were removed in favor of TOML comments, as
+requested. The existing negative-sound-speed early stop and runtime history
+consistency checks remain. The material library and EOS were unchanged. Ten
+static figures use the original fixed magma palette for both heatmaps. Existing
+output folders were left intact; new runs write CSVs without a state cache.
+
+Six existing tests passed after removing the obsolete mesh-test assertion that
+expected the deleted configuration check. Temporary checks verified exact
+agreement with the pre-refactor default fields over three steps, coefficient
+controls, schema loading, tracer sampling, actual runner CSV output, and all ten
+static figures. No full simulation or permanent new verification tests were
+added. Documentation was corrected to describe the narrower interface.
+
+Files changed: `data/inputs/input_deck.toml`, `python/rill/datatypes.py`,
+`python/rill/problem_config.py`, `python/rill/mesh.py`,
+`python/rill/leapfrog.py`, `python/rill/plotter.py`, `python/run.py`,
+`python/tests/test_mesh.py`, `python/README.md`, `README.md`, `AI_USAGE.md`,
+and `latex/sections/07_reproducibility.tex`.
+The preceding change's `data/reference/bitwhiz_colormaps.json` was removed.
+The report PDF was not rebuilt.

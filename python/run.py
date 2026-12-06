@@ -27,11 +27,7 @@ def prepare_snapshot_times(integrator, snapshot_times=None):
     """Keep requested times visible; also show the last retained early-stop state."""
     requested = np.asarray(np.linspace(integrator.t_start, integrator.t_end, 4)
                            if snapshot_times is None else snapshot_times, dtype=float)
-    if requested.ndim != 1 or requested.size == 0 or not np.all(np.isfinite(requested)):
-        raise ValueError("Snapshot times must be a nonempty sequence of finite times.")
-    if np.any(requested < integrator.t_start) or np.any(requested > integrator.t_end):
-        raise ValueError("Snapshot times must lie in the requested simulation interval.")
-    if snapshot_times is None and integrator.early_stop is not None:
+    if snapshot_times is None and integrator.t < integrator.t_end:
         requested = np.append(requested, integrator.t)
     return np.unique(requested)
 
@@ -45,9 +41,12 @@ def _snapshot_indices(integrator, requested):
 
 
 def _output_tracers(integrator, tracer_locations, pdv_initial_x):
+    if tracer_locations == {}:
+        return [], []
     faces = _tracer_faces(integrator, tracer_locations)
-    pdv = _pdv_face(integrator, pdv_initial_x)
-    if not any(face == pdv for _, face in faces):
+    pdv = (_pdv_face(integrator, pdv_initial_x)
+           if tracer_locations is None or pdv_initial_x is not None else None)
+    if pdv is not None and not any(face == pdv for _, face in faces):
         name = "PDV node"
         while name in {label for label, _ in faces}:
             name += " (required)"
@@ -57,7 +56,8 @@ def _output_tracers(integrator, tracer_locations, pdv_initial_x):
 
 
 def print_run_summary(integrator, *, input_deck, material_library, runtime_seconds,
-                      snapshot_times=None, tracer_locations=None, pdv_initial_x=None):
+                      snapshot_times=None, tracer_locations=None, pdv_initial_x=None,
+                      snapshot_indices=None):
     """Print measured run data; no arrival or shock-state selection is inferred."""
     whole, velocity_time = _time_axes(integrator)
     requested = prepare_snapshot_times(integrator, snapshot_times)
@@ -66,7 +66,12 @@ def print_run_summary(integrator, *, input_deck, material_library, runtime_secon
     print(f"Input deck: {Path(input_deck).resolve()}")
     print(f"Material library: {Path(material_library).resolve()}")
     print(f"Flyer velocity: {integrator.slabs[0].velocity:g} km/s")
-    print(f"Resolution: {1 / integrator.dx:g} zones/mm; initial dx = {integrator.dx:.9g} mm")
+    widths = np.diff(integrator.faces.position[:, 0])
+    print(f"Initial cell widths: {widths.min():.9g} to {widths.max():.9g} mm")
+    if hasattr(integrator, "setup"):
+        setup = integrator.setup
+        print(f"Run: {setup.title}; AV: BL={setup.BL:g}, BQ={setup.BQ:g}, CFL={setup.CFL:g}; "
+              f"cycle limit: {setup.cycle_max}")
     print(f"Physical cells: {len(parents)}; faces: {len(integrator.faces.position)}; "
           f"completed steps: {len(whole) - 1}; integration runtime: {runtime_seconds:.3f} s")
     print(f"Requested interval: {integrator.t_start:.9g} to {integrator.t_end:.9g} us")
@@ -82,9 +87,10 @@ def print_run_summary(integrator, *, input_deck, material_library, runtime_secon
         count = sum(parent is slab for parent in parents)
         print(f"  {slab.name} ({slab.material.name}): {count} cells, "
               f"x0 = {slab.left_edge:g} to {slab.right_edge():g} mm, "
-              f"initial velocity = {slab.velocity:g} km/s")
-    pdv = _pdv_face(integrator, pdv_initial_x)
-    print(f"PDV face: {pdv} (zero-based), x0 = {integrator.faces.position[pdv, 0]:g} mm")
+              f"{count / slab.thickness:g} zones/mm, mean initial velocity = {slab.velocity:g} km/s")
+    if tracer_locations is None or pdv_initial_x is not None:
+        pdv = _pdv_face(integrator, pdv_initial_x)
+        print(f"PDV face: {pdv} (zero-based), x0 = {integrator.faces.position[pdv, 0]:g} mm")
     faces, _ = _output_tracers(integrator, tracer_locations, pdv_initial_x)
     print("Named history locations (faces are zero-based; physical cells are one-based):")
     for name, face in faces:
@@ -103,7 +109,9 @@ def print_run_summary(integrator, *, input_deck, material_library, runtime_secon
     print("Reported/exported pressures are stored P >= 0 floored values; "
           "pre-floor tensile pressures are not retained.")
     stop = integrator.early_stop
-    if stop is None:
+    if getattr(integrator, "cycle_limit_reached", False):
+        print(f"Termination: cycle limit {integrator.setup.cycle_max} reached at {integrator.t:.9g} us.")
+    elif stop is None:
         tolerance = 16 * np.finfo(float).eps * max(1.0, abs(integrator.t_end))
         print("Termination: requested end time reached." if whole[-1] >= integrator.t_end - tolerance
               else "Termination: retained history ends before the requested end; no early-stop flag.")
@@ -131,12 +139,13 @@ def print_run_summary(integrator, *, input_deck, material_library, runtime_secon
 
     print("Snapshot requests and nearest retained times (us):")
     tolerance = 16 * np.finfo(float).eps * max(1.0, abs(integrator.t))
+    selected = np.arange(len(whole)) if snapshot_indices is None else snapshot_indices
     for requested_time in requested:
-        if requested_time > integrator.t + tolerance:
+        if requested_time > integrator.t + tolerance or not len(selected):
             print(f"  requested {requested_time:.9g}: unavailable; omitted")
             continue
-        index = int(np.argmin(np.abs(whole - requested_time)))
-        velocity_index = int(np.argmin(np.abs(velocity_time - requested_time)))
+        index = selected[np.argmin(np.abs(whole[selected] - requested_time))]
+        velocity_index = selected[np.argmin(np.abs(velocity_time[selected] - requested_time))]
         print(f"  requested {requested_time:.9g}: state {whole[index]:.9g}; "
               f"plotted velocity {velocity_time[velocity_index]:.9g}; "
               f"CSV paired velocity {velocity_time[index]:.9g}")
@@ -182,9 +191,14 @@ def _cell_record(integrator, cell, index, name, whole):
     }
 
 
+def _run_prefix(title):
+    return "".join(character if character.isalnum() or character in "._-" else "_"
+                   for character in title)
+
+
 def write_run_outputs(integrator, output_root, *, save_histories=True, save_snapshots=True,
-                      history_stride=1, snapshot_times=None, tracer_locations=None,
-                      pdv_initial_x=None):
+                      snapshot_times=None, tracer_locations=None,
+                      pdv_initial_x=None, history_indices=None, snapshot_indices=None, title=None):
     """Export two independently controlled CSVs, without extrapolation or ghosts.
 
     State indices and face IDs are zero-based; cell IDs are one-based. Blank
@@ -194,19 +208,17 @@ def write_run_outputs(integrator, output_root, *, save_histories=True, save_snap
     if not save_histories and not save_snapshots:
         print("CSV output disabled for both histories and snapshots.")
         return None
-    if save_histories and (not isinstance(history_stride, (int, np.integer)) or history_stride < 1):
-        raise ValueError("history_stride must be a positive integer.")
     whole, velocity_time = _time_axes(integrator)
-    requested = prepare_snapshot_times(integrator, snapshot_times) if save_snapshots else None
+    requested = (prepare_snapshot_times(integrator, snapshot_times)
+                 if save_snapshots and snapshot_indices is None else None)
     output_root = Path(output_root)
     output_root.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    prefix = (f"ufly_{integrator.slabs[0].velocity:g}_km_s_"
-              f"{1 / integrator.dx:g}_zones_mm_{stamp}_")
+    prefix = f"{_run_prefix(title or f'ufly_{integrator.slabs[0].velocity:g}_km_s')}_{stamp}_"
     run_folder = Path(tempfile.mkdtemp(prefix=prefix, dir=output_root))
     if save_histories:
         faces, cells = _output_tracers(integrator, tracer_locations, pdv_initial_x)
-        indices = np.unique(np.append(np.arange(0, len(whole), history_stride), len(whole) - 1))
+        indices = np.arange(len(whole)) if history_indices is None else history_indices
         path = run_folder / "histories.csv"
         with path.open("w", newline="", encoding="utf-8") as stream:
             writer = csv.DictWriter(stream, fieldnames=CSV_FIELDS)
@@ -217,9 +229,9 @@ def write_run_outputs(integrator, output_root, *, save_histories=True, save_snap
                 writer.writerows(_cell_record(integrator, cell, index, name, whole)
                                  for name, cell in cells)
         print(f"High-rate histories: {path.resolve()} ({len(indices)} stored columns, "
-              f"stride {history_stride}; initial/final retained samples included)")
+              f"initial/final retained samples included)")
     if save_snapshots:
-        indices = _snapshot_indices(integrator, requested)
+        indices = _snapshot_indices(integrator, requested) if snapshot_indices is None else snapshot_indices
         path = run_folder / "snapshots.csv"
         with path.open("w", newline="", encoding="utf-8") as stream:
             writer = csv.DictWriter(stream, fieldnames=CSV_FIELDS)
@@ -238,37 +250,39 @@ if __name__ == "__main__":
     material_library = base_dir / "data/inputs/material_library.json"
     input_deck = base_dir / "data/inputs/input_deck.toml"
 
-    # IDE settings for one flyer velocity, read from the input deck.
-    tracer_locations = None  # Defaults to free surfaces and material interfaces.
-    snapshot_times = None  # Four requested times; append last retained early-stop state.
-    snapshot_fields = ("velocity", "pressure", "density", "energy", "specific_volume")
-    pdv_initial_x = None  # Automatically find the Material X/PMMA interface.
-    max_heatmap_times = 800  # Display sampling only; None uses every stored time.
-    save_histories = True
-    save_snapshots = True
-    history_stride = 1
     output_root = base_dir / "outputs/runs"
 
     MATERIALS = load_material_library(material_library)
-    SCHEMA, SOLVER_SETUP, SLABS = load_input_deck(input_deck)
+    SCHEMA, SOLVER_SETUP, SLABS = load_input_deck(input_deck, MATERIALS)
+    output = SOLVER_SETUP.output
     integrator = Leapfrog(MATERIALS, SOLVER_SETUP, SLABS)
     print("Integrator Started")
     start = time.perf_counter()
     integrator.simulate()
     runtime_seconds = time.perf_counter() - start
-    snapshot_times = prepare_snapshot_times(integrator, snapshot_times)
+    whole, _ = _time_axes(integrator)
+    tracer_locations = output.locations(integrator.slabs)
+    pdv_initial_x = next((x for name, x in tracer_locations.items() if name.lower() == "pdv"), None)
+    history_indices = output.indices(whole, dt=output.tracer_dt)
+    save_snapshots = output.plot_dt > 0 or output.plot_every > 0
+    snapshot_indices = (output.indices(whole, dt=output.plot_dt, every=output.plot_every)
+                        if save_snapshots else np.array([], dtype=int))
+    snapshot_times = prepare_snapshot_times(integrator)
     print_run_summary(integrator, input_deck=input_deck, material_library=material_library,
                       runtime_seconds=runtime_seconds, snapshot_times=snapshot_times,
-                      tracer_locations=tracer_locations, pdv_initial_x=pdv_initial_x)
-    output_folder = write_run_outputs(
-        integrator, output_root, save_histories=save_histories, save_snapshots=save_snapshots,
-        history_stride=history_stride, snapshot_times=snapshot_times,
-        tracer_locations=tracer_locations, pdv_initial_x=pdv_initial_x,
+                      tracer_locations=tracer_locations, pdv_initial_x=pdv_initial_x,
+                      snapshot_indices=snapshot_indices)
+    print(f"Output cadence: tracer_dt={output.tracer_dt:g} us; "
+          f"plot_dt={output.plot_dt:g} us; plot_every={output.plot_every} cycles")
+    write_run_outputs(
+        integrator, output_root, save_histories=bool(tracer_locations), save_snapshots=save_snapshots,
+        history_indices=history_indices, snapshot_indices=snapshot_indices,
+        tracer_locations=tracer_locations, pdv_initial_x=pdv_initial_x, title=SOLVER_SETUP.title,
     )
 
     # Figures are displayed with plt.show(); no figure files are saved automatically.
     figures = plot_project(
         integrator, code_name="RILL", tracer_locations=tracer_locations,
-        snapshot_times=snapshot_times, snapshot_fields=snapshot_fields,
-        pdv_initial_x=pdv_initial_x, max_heatmap_times=max_heatmap_times,
+        snapshot_times=snapshot_times, pdv_initial_x=pdv_initial_x,
+        output_settings=output, time_indices=snapshot_indices,
     )

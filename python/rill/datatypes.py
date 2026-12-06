@@ -1,6 +1,5 @@
 import numpy as np
-from scipy.optimize import fsolve
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields
 
 
 class InvalidSoundSpeedError(FloatingPointError):
@@ -80,21 +79,73 @@ class Slab:                 # Dataclass to hold slab objects
     left_edge: float        # Position of left side of slab at t=0 [mm]
     thickness: float        # Thickness of slab [mm]
     velocity: float         # Slab velocity at t=0 [km/s]
+
     def right_edge(self):   # Get right edge position
         return self.left_edge + self.thickness
+
+    @staticmethod
+    def location(location, slabs):
+        if not isinstance(location, str):
+            return float(location)
+        location = location.strip().lower()
+        matches = lambda name, slab: name in (slab.name.lower(), slab.material.name.lower())
+        if ":" in location:
+            left, right = (name.strip() for name in location.split(":"))
+            found = [b.left_edge for a, b in zip(slabs[:-1], slabs[1:])
+                     if matches(left, a) and matches(right, b)]
+        elif "@" in location:
+            name, fraction = location.split("@")
+            fraction = float(fraction)
+            selected = [slab for slab in slabs if slab.name.lower() == name.strip()]
+            if not selected:
+                selected = [slab for slab in slabs if slab.material.name.lower() == name.strip()]
+            found = [slab.left_edge + fraction*slab.thickness for slab in selected]
+        else:
+            return float(location)
+        return found[0]
+
+
+@dataclass
+class OutputSetup:
+    plot_dt: float = 0.0
+    plot_every: int = 0
+    tracer_dt: float = 0.0
+    tracers: dict = field(default_factory=dict)
+
+    def locations(self, slabs):
+        return {name: Slab.location(location, slabs) for name, location in self.tracers.items()}
+
+    @staticmethod
+    def indices(times, dt=0, every=0):
+        times = np.asarray(times)
+        if not len(times) or (dt == 0 and every == 0):
+            return np.arange(len(times))
+        indices = [0, len(times)-1]
+        if dt > 0:
+            targets = times[0] + np.arange(1, int((times[-1]-times[0])/dt)+1)*dt
+            indices.extend(np.searchsorted(times, targets).tolist())
+        if every > 0:
+            indices.extend(range(0, len(times), int(every)))
+        return np.unique(indices).astype(int)
 
 
 @dataclass
 class SolverSetup:          # Dataclass to hold solver settings
-    t_start: float          # Simulation start time [us]
-    t_end: float            # Simulation end time [us]
-    resolution: float       # Grid resolution [zones per mm]
-    dx: float
-    def __init__(self, t_start: float, t_end: float, resolution: float):
-        self.t_start = t_start
-        self.t_end = t_end
-        self.resolution = resolution
-        self.dx = 1/resolution
+    t_start: float = 0.0    # Simulation start time [us]
+    t_end: float = 5.0      # Simulation end time [us]
+    resolution: float | None = None
+    dx: float | None = None
+    title: str = "RILL"
+    cycle_max: int = 1000000
+    BL: float = 0.1
+    BQ: float = 2.0
+    CFL: float = 0.6
+    output: OutputSetup = field(default_factory=OutputSetup)
+
+    def __post_init__(self):
+        if self.dx is not None:
+            self.resolution = 1/self.dx
+        self.dx = 1/self.resolution if self.resolution is not None else None
 
 
 def empty_like(template: "GridFaces" or "GridCenters"):

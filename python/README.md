@@ -15,25 +15,15 @@ times. A negative sound-speed squared stops the current model early; outputs
 contain only complete retained states, and plots still show the requested time
 extent. Pressure output contains the stored pressure after the nonnegative floor.
 
-Ten figures display with `plt.show()`: PDV, velocity-time tracers, pressure-time
+The default deck displays ten static figures with `plt.show()`: PDV, velocity-time tracers, pressure-time
 tracers, pressure and velocity time-position maps, and snapshots of velocity,
 pressure, density, energy, and specific volume. Plots are not automatically saved;
 use the figure window to save the figures you need. Figures remain 5 inches wide
 at 500 dpi; height grows to accommodate an external legend.
 
-Edit these settings in the `if __name__ == "__main__":` block:
-
-- `tracer_locations`: named initial face positions in mm. The default follows
-  free surfaces and interfaces; pressure histories use the adjacent real cells.
-- `snapshot_times`: requested times in microseconds. The default uses four
-  evenly spaced requests and also includes the last retained state after an
-  early stop. Later unavailable requests are reported and omitted.
-- `snapshot_fields` and `max_heatmap_times`: displayed fields and heatmap-only
-  time sampling. They do not change simulation history or exported field values.
-- `save_histories` and `save_snapshots`: independent CSV output switches.
-- `history_stride`: stored columns between history samples; 1 retains every
-  step. Initial and final retained samples are always included.
-- `output_root`: parent of the unique per-run folder, normally `outputs/runs/`.
+The `if __name__ == "__main__":` block contains the input and output paths.
+Simulation and output controls belong in the schema 2 TOML deck described below.
+The runner still handles one velocity at a time.
 
 The run folder's `histories.csv` contains named face histories and the cells on
 each side of an interface, with the PDV node included. `snapshots.csv` contains
@@ -48,6 +38,47 @@ gets a new folder, so additional velocities or resolutions do not overwrite it.
 These numerical records support the report's comparisons. They do not choose
 shock plateaus or wave-arrival thresholds, complete the hand calculations and
 detonation analysis, or replace the separate velocity and mesh comparisons.
+
+## Schema 2 input controls
+
+Keep `schema_version = 2` and a top-level `title` for the run-folder prefix.
+Material properties remain in `material_library.json`. Valid input ranges and
+mesh-alignment requirements are comments in the deck rather than runtime checks.
+
+| Section | Controls |
+| --- | --- |
+| `[solver_setup]` | `t_start`, `t_end` (us), global `resolution` (zones/mm), `cycle_max`, `BL`, `BQ`, `CFL` |
+| `[output]` | `plot_dt`, `plot_every`, `tracer_dt` |
+| `[output.tracers]` | Named initial locations, such as `pdv = "sample:window"`, `mid_x = "sample@0.5"`, or `probe = 12.3` |
+| `[[bodies]]` | `name`, `left_edge` (mm), and shared uniform `velocity` (km/s) |
+| `[[bodies.slabs]]` | `name`, `material`, `thickness` (mm) |
+
+The stack uses the schema 1 structure: each body starts at its explicit left edge,
+and its slabs are placed consecutively with the body's uniform initial velocity.
+All cells use `dx = 1/resolution`; slab boundaries must align with that grid.
+The loader also accepts the earlier schema 1 `dx` input. Material and EOS code
+is unchanged.
+
+Tracer locations accept slab names or unambiguous material names: `A:B` selects
+an interface, `A@f` selects a fraction across a slab, and a number selects an
+initial x coordinate in mm. Histories follow the nearest initial face; pressure
+histories use the adjacent real cells. A tracer named `pdv` also enables the
+separate PDV plot.
+
+`plot_dt` requests full-field samples at time intervals in us; `plot_every`
+requests them every N completed cycles. Either enables snapshots and field
+plots; if both are positive their selections are combined. Both default to zero
+(off). Named tracers enable histories independently; `tracer_dt = 0` keeps every
+cycle. Sampling selects the first completed state at or after each requested
+time and includes the initial and final retained states. It does not change
+integration timesteps or reduce the integrator's stored history.
+
+The default deck uses `plot_dt = tracer_dt = 0.005` us. Static field figures
+select four times across the requested interval, plus the final retained state
+after an early stop or cycle cutoff; unavailable later requests are omitted.
+The heatmaps use the existing fixed `magma` palette and retain the requested time
+extent after an early stop. Each run integrates, exports CSVs, and displays the
+static figures; no animation, saved-state cache, or replot-only mode is included.
 
 ## Layout
 
@@ -88,8 +119,9 @@ Keep small test inputs in `tests/fixtures/` separate from production inputs.
 
 The environment uses Python 3.14.6 on macOS ARM64 and lives at `RILL/.venv/`,
 one level above this directory. In your IDE, select `RILL/.venv/bin/python`
-as the interpreter and open `run.py`. User-editable run settings
-belong in an `if __name__ == "__main__":` block rather than an argument parser.
+as the interpreter and open `run.py`. Script-level paths belong in the
+`if __name__ == "__main__":` block rather than an argument parser; case controls
+belong in the TOML input deck.
 
 From this `python/` directory, recreate the environment with:
 

@@ -267,6 +267,56 @@ rerun. Files changed were \path{python/run.py}, \path{python/rill/plotter.py},
 \path{python/README.md}, \path{README.md}, \path{AI_USAGE.md}, and this
 declaration. The report PDF was not rebuilt.
 
+I subsequently requested schema 2 TOML controls corresponding to the supplied
+BITWHIZ input deck, retaining external material data and the serial AV solver.
+Codex, with AI subagent assistance and reference-source inspection, added
+settings and dataclass plumbing for numeric definitions, AV coefficients, CFL,
+cycle limits, locations, local zoning, initial velocity profiles, output cadence,
+color controls, and pressure animation. Mesh initialization was adapted to local
+cell widths and profile-derived, mass-weighted face velocities. Compressed state
+save/load supports plotting an earlier run without integrating again. Existing
+EOS expressions and negative-sound-speed termination were retained. I explicitly
+chose to omit the OpenMP controls. The reference color tables retain source and
+attribution metadata.
+
+Six existing tests passed. Temporary plumbing and regression checks used short
+integrations, checked saved-state and CSV contents, exercised the actual runner's
+replot path, and rendered all eleven default figure windows. Three default steps
+matched the pre-refactor fields within floating-point tolerance. Previously
+saved full-run history was reused for additional plotting checks; no full
+simulation was rerun or permanent scientific verification suite added. The
+input deck and run instructions were updated. Files changed were
+\path{data/inputs/input_deck.toml},
+\path{data/reference/bitwhiz_colormaps.json},
+\path{python/rill/datatypes.py}, \path{python/rill/problem_config.py},
+\path{python/rill/mesh.py}, \path{python/rill/leapfrog.py},
+\path{python/rill/plotter.py}, \path{python/run.py},
+\path{python/README.md}, \path{README.md}, \path{AI_USAGE.md}, and this
+declaration. The report PDF was not rebuilt.
+
+On December 6, I requested that the expanded schema 2 implementation be reduced.
+Codex and its subagents restored the original body/slab layout, explicit body
+positions, uniform initial velocities, and global grid spacing. They retained
+AV coefficient, CFL, tracer-location, and output-cadence controls, but removed
+saved-state/replot support, animation, configurable color maps/ranges, custom
+palette data, local zoning, velocity profiles, definitions, and origin shifting.
+Input-range checks were replaced by deck comments at my request; the existing
+negative-sound-speed early stop remains. The handout was checked to confirm that
+a pressure movie is not required. Documentation was updated accordingly.
+
+Six existing tests passed after deletion of an obsolete assertion for removed
+mesh validation. Temporary checks compared three steps with the pre-refactor
+fields, checked controls and CSV sampling, and rendered ten static figures.
+No full simulation was rerun. Files changed were
+\path{data/inputs/input_deck.toml}, \path{python/rill/datatypes.py},
+\path{python/rill/problem_config.py}, \path{python/rill/mesh.py},
+\path{python/rill/leapfrog.py}, \path{python/rill/plotter.py},
+\path{python/run.py}, \path{python/tests/test_mesh.py},
+\path{python/README.md}, \path{README.md}, \path{AI_USAGE.md}, and this
+declaration. The custom palette JSON from the preceding change was removed;
+existing run outputs and the material library were left intact.
+The report PDF was not rebuilt.
+
 \placeholder{Review this declaration against your actual use before submission.
 Record any later assistance, its tool, request, and files touched, and update the
 authorship statement to reflect the completed work.}

@@ -22,6 +22,7 @@ from matplotlib.legend import Legend
 from matplotlib.transforms import Bbox
 
 if TYPE_CHECKING:
+    from rill.datatypes import OutputSetup
     from rill.leapfrog import Leapfrog
 
 
@@ -53,6 +54,18 @@ def _time_axes(integrator: Leapfrog) -> tuple[np.ndarray, np.ndarray]:
     # those at t_start; all subsequently calculated velocities retain half times.
     velocity = np.concatenate(([whole[0]], 0.5 * (whole[:-1] + whole[1:])))
     return whole, velocity
+
+
+def _selected_indices(count, time_indices=None):
+    return np.arange(count) if time_indices is None else np.unique(time_indices).astype(int)
+
+
+def _map_indices(times, time_indices, settings, maximum):
+    if time_indices is None and settings is not None:
+        time_indices = settings.indices(times, dt=settings.plot_dt, every=settings.plot_every)
+    selected = _selected_indices(len(times), time_indices)
+    count = len(selected) if maximum is None else min(len(selected), maximum)
+    return selected[np.unique(np.linspace(0, len(selected) - 1, count, dtype=int))]
 
 
 def _figure(title: str, ylabel: str, code_name: str) -> tuple[Figure, Axes]:
@@ -201,8 +214,6 @@ def _interfaces(integrator: Leapfrog) -> list[tuple[str, float]]:
 
 def _face_index(integrator: Leapfrog, initial_x: float, *, exact: bool = False) -> int:
     x0 = integrator.faces.position[:, 0]
-    if not np.isfinite(initial_x) or initial_x < x0[0] - 1e-8 or initial_x > x0[-1] + 1e-8:
-        raise ValueError(f"Initial tracer location {initial_x} mm is outside the mesh.")
     index = int(np.argmin(np.abs(x0 - initial_x)))
     if exact and not np.isclose(x0[index], initial_x, rtol=0.0, atol=1e-8):
         raise ValueError(f"The requested interface at {initial_x} mm is not a mesh face.")
@@ -265,28 +276,34 @@ def _mark_tension(ax: Axes, integrator: Leapfrog, end_time: float) -> list[Artis
 def _mark_early_stop(ax: Axes, integrator: Leapfrog, *, horizontal: bool = False,
                       run: str | None = None, color: str = "tab:orange") -> list[Artist]:
     stop = getattr(integrator, "early_stop", None)
-    if stop is None:
+    if stop is None and not getattr(integrator, "cycle_limit_reached", False):
         return []
-    when = stop["time"]
+    when = stop["time"] if stop else integrator.t
+    label = (_event_label(integrator, "Early stop", run=run) if stop
+             else f"{run + ': ' if run else ''}Cycle limit: {when:.2f} µs")
     draw = ax.axhline if horizontal else ax.axvline
     marker = draw(when, color=color, linestyle="-.", linewidth=1.1,
-                  label=_event_label(integrator, "Early stop", run=run), zorder=3)
+                  label=label, zorder=3)
     return [marker]
 
 
 def plot_pdv(integrator: Leapfrog, *, pdv_initial_x: float | None = None,
-             code_name: str = "RILL") -> Figure:
+             code_name: str = "RILL", time_indices=None) -> Figure:
     """Plot the PDV node, using a fixed initial face and staggered velocity times."""
     whole, velocity_time = _time_axes(integrator)
+    indices = _selected_indices(len(whole), time_indices)
     face = _pdv_face(integrator, pdv_initial_x)
     fig, ax = _figure("PDV trace", r"Particle velocity, $u$ [km/s]", code_name)
     tension_handles = _mark_tension(ax, integrator, whole[-1])
     x0 = integrator.faces.position[face, 0]
-    line, = ax.plot(velocity_time, integrator.faces.velocity[face], color="tab:blue",
+    line, = ax.plot(velocity_time[indices], integrator.faces.velocity[face, indices], color="tab:blue",
                     linewidth=1.4, label=fr"PDV node: $x_0={x0:g}$ mm", zorder=2,
                     marker="o" if velocity_time.size == 1 else None, markersize=3)
+    widths = np.diff(integrator.faces.position[:, 0])
+    zoning = (f"{widths[0]:.5g}" if np.allclose(widths, widths[0])
+              else f"{widths.min():.4g}–{widths.max():.4g}")
     ax.set_title(fr"$u_{{fly}}={integrator.slabs[0].velocity:g}$ km/s, "
-                 fr"$\Delta x_0={integrator.dx:g}$ mm", fontsize=9)
+                 fr"$\Delta x_0={zoning}$ mm", fontsize=9)
     ax.set_xlabel(r"Time, $t$ [µs]", fontsize=9)
     ax.set_xlim(integrator.t_start, integrator.t_end)
     stop_handles = _mark_early_stop(ax, integrator)
@@ -296,19 +313,20 @@ def plot_pdv(integrator: Leapfrog, *, pdv_initial_x: float | None = None,
 
 def plot_velocity_tracers(integrator: Leapfrog, *,
                           tracer_locations: Mapping[str, float] | None = None,
-                          code_name: str = "RILL") -> Figure:
+                          code_name: str = "RILL", time_indices=None) -> Figure:
     """Follow initial face locations; off-grid requests use the nearest face.
 
     Defaults are the two free surfaces and every material interface. Legends
     report the actual initial face coordinate, including for snapped tracers.
     """
     whole, velocity_time = _time_axes(integrator)
+    indices = _selected_indices(len(whole), time_indices)
     fig, ax = _figure("Velocity-time tracers", r"Particle velocity, $u$ [km/s]", code_name)
     tension_handles = _mark_tension(ax, integrator, whole[-1])
     handles = []
     for name, face in _tracer_faces(integrator, tracer_locations):
         x0 = integrator.faces.position[face, 0]
-        line, = ax.plot(velocity_time, integrator.faces.velocity[face], linewidth=1.1,
+        line, = ax.plot(velocity_time[indices], integrator.faces.velocity[face, indices], linewidth=1.1,
                         label=fr"{name}: $x_0={x0:g}$ mm", zorder=2,
                         marker="o" if velocity_time.size == 1 else None, markersize=3)
         handles.append(line)
@@ -322,16 +340,17 @@ def plot_velocity_tracers(integrator: Leapfrog, *,
 
 def plot_pressure_tracers(integrator: Leapfrog, *,
                           tracer_locations: Mapping[str, float] | None = None,
-                          code_name: str = "RILL") -> Figure:
+                          code_name: str = "RILL", time_indices=None) -> Figure:
     """Display actual cell pressures beside each named face, without averaging."""
     whole, _ = _time_axes(integrator)
+    indices = _selected_indices(len(whole), time_indices)
     fig, ax = _figure("Pressure-time tracers", r"Pressure, $P$ [GPa]", code_name)
     tension_handles = _mark_tension(ax, integrator, whole[-1])
     handles = []
     for index, (name, cell) in enumerate(_cell_tracers(integrator, tracer_locations)):
         x0 = 0.5 * (integrator.faces.position[cell - 1, 0]
                     + integrator.faces.position[cell, 0])
-        line, = ax.plot(whole, integrator.centers.pressure[cell], linewidth=1.1,
+        line, = ax.plot(whole[indices], integrator.centers.pressure[cell, indices], linewidth=1.1,
                         linestyle=("-", "--", "-.", ":")[index % 4],
                         label=f"{name}\n$x_0={x0:.3f}$ mm", zorder=2,
                         marker="o" if whole.size == 1 else None, markersize=3)
@@ -381,7 +400,8 @@ def _finish_time_position_map(fig: Figure, ax: Axes, mesh: QuadMesh,
 
 
 def plot_pressure_map(integrator: Leapfrog, *, max_time_samples: int | None = 800,
-                      code_name: str = "RILL") -> Figure:
+                      code_name: str = "RILL", output_settings: OutputSetup | None = None,
+                      time_indices=None) -> Figure:
     """Plot pressure in current physical coordinates with moving interfaces.
 
     Only the displayed time samples may be thinned; all spatial cells remain.
@@ -389,10 +409,7 @@ def plot_pressure_map(integrator: Leapfrog, *, max_time_samples: int | None = 80
     interpolated to temporal bin edges, bounded by the actual simulation times.
     """
     whole, _ = _time_axes(integrator)
-    if max_time_samples is not None and max_time_samples < 2:
-        raise ValueError("max_time_samples must be at least two, or None.")
-    count = whole.size if max_time_samples is None else min(whole.size, max_time_samples)
-    indices = np.unique(np.linspace(0, whole.size - 1, count, dtype=int))
+    indices = _map_indices(whole, time_indices, output_settings, max_time_samples)
     times = whole[indices]
     positions = integrator.faces.position[:, indices]
     if not np.all(np.isfinite(positions)):
@@ -417,7 +434,8 @@ def plot_pressure_map(integrator: Leapfrog, *, max_time_samples: int | None = 80
 
 
 def plot_velocity_map(integrator: Leapfrog, *, max_time_samples: int | None = 800,
-                      code_name: str = "RILL") -> Figure:
+                      code_name: str = "RILL", output_settings: OutputSetup | None = None,
+                      time_indices=None) -> Figure:
     """Color face velocities at their half-step times and midpoint positions.
 
     Each face value fills a display bin bounded by neighboring face midpoints;
@@ -427,12 +445,8 @@ def plot_velocity_map(integrator: Leapfrog, *, max_time_samples: int | None = 80
     simulation limits, without extrapolating velocity values.
     Set max_time_samples=None to display every stored time.
     """
-    _, velocity_time = _time_axes(integrator)
-    if max_time_samples is not None and max_time_samples < 2:
-        raise ValueError("max_time_samples must be at least two, or None.")
-    count = (velocity_time.size if max_time_samples is None
-             else min(velocity_time.size, max_time_samples))
-    indices = np.unique(np.linspace(0, velocity_time.size - 1, count, dtype=int))
+    whole, velocity_time = _time_axes(integrator)
+    indices = _map_indices(whole, time_indices, output_settings, max_time_samples)
     times = velocity_time[indices]
     positions = integrator.faces.position[:, indices].copy()
     later = indices > 0
@@ -467,7 +481,7 @@ def plot_velocity_map(integrator: Leapfrog, *, max_time_samples: int | None = 80
 def plot_field_snapshots(integrator: Leapfrog, *, times: Sequence[float] | None = None,
                           fields: Sequence[str] = ("velocity", "pressure", "density",
                                                    "energy", "specific_volume"),
-                          code_name: str = "RILL") -> list[Figure]:
+                          code_name: str = "RILL", time_indices=None) -> list[Figure]:
     """Plot selected stored snapshots, labeling actual sample times.
 
     Velocity uses its own half-step times and midpoint face positions. Other
@@ -477,13 +491,10 @@ def plot_field_snapshots(integrator: Leapfrog, *, times: Sequence[float] | None 
     Optional additional fields are 'viscosity' and 'sound_speed'.
     """
     whole, velocity_time = _time_axes(integrator)
+    selected = _selected_indices(len(whole), time_indices)
     requested = np.asarray(np.linspace(integrator.t_start, integrator.t_end, 4)
                            if times is None else times,
                            dtype=float)
-    if requested.ndim != 1 or requested.size == 0 or not np.all(np.isfinite(requested)):
-        raise ValueError("Snapshot times must be a nonempty sequence of finite times.")
-    if np.any(requested < integrator.t_start) or np.any(requested > integrator.t_end):
-        raise ValueError("Snapshot times must be inside the requested simulation interval.")
     tolerance = 16 * np.finfo(float).eps * max(1.0, abs(integrator.t))
     available = requested <= integrator.t + tolerance
     labels = {
@@ -500,7 +511,7 @@ def plot_field_snapshots(integrator: Leapfrog, *, times: Sequence[float] | None 
         if field not in labels:
             raise ValueError(f"Unknown snapshot field {field!r}; choose from {tuple(labels)}.")
         sample_times = velocity_time if field == "velocity" else whole
-        indices = np.unique([int(np.argmin(np.abs(sample_times - time)))
+        indices = np.unique([selected[np.argmin(np.abs(sample_times[selected] - time))]
                              for time in requested[available]])
         title, ylabel = labels[field]
         fig, ax = _figure(title, ylabel, code_name)
@@ -572,20 +583,46 @@ def plot_project(integrator: Leapfrog, *, code_name: str = "RILL",
                   snapshot_fields: Sequence[str] = ("velocity", "pressure", "density",
                                                      "energy", "specific_volume"),
                   pdv_initial_x: float | None = None,
-                  max_heatmap_times: int | None = 800) -> list[Figure]:
+                  max_heatmap_times: int | None = 800,
+                  output_settings: OutputSetup | None = None,
+                  time_indices=None) -> list[Figure]:
     """Display the available per-run project figures with one plt.show().
 
     No files are saved. Comparison figures need additional completed runs;
     analytical predictions and detonation analysis are not inferred here.
     """
-    figures = [
-        plot_pdv(integrator, pdv_initial_x=pdv_initial_x, code_name=code_name),
-        plot_velocity_tracers(integrator, tracer_locations=tracer_locations, code_name=code_name),
-        plot_pressure_tracers(integrator, tracer_locations=tracer_locations, code_name=code_name),
-        plot_pressure_map(integrator, max_time_samples=max_heatmap_times, code_name=code_name),
-        plot_velocity_map(integrator, max_time_samples=max_heatmap_times, code_name=code_name),
-    ]
-    figures.extend(plot_field_snapshots(integrator, times=snapshot_times,
-                                        fields=snapshot_fields, code_name=code_name))
-    plt.show()
+    whole, _ = _time_axes(integrator)
+    tracer_indices = None
+    snapshots = output_settings is None or output_settings.plot_dt > 0 or output_settings.plot_every > 0
+    if output_settings is not None:
+        if tracer_locations is None:
+            tracer_locations = output_settings.locations(integrator.slabs)
+        tracer_indices = output_settings.indices(whole, dt=output_settings.tracer_dt)
+        if snapshots and time_indices is None:
+            time_indices = output_settings.indices(whole, dt=output_settings.plot_dt,
+                                                     every=output_settings.plot_every)
+    figures = []
+    if output_settings is None or pdv_initial_x is not None or "pdv" in tracer_locations:
+        if pdv_initial_x is None and tracer_locations:
+            pdv_initial_x = tracer_locations.get("pdv")
+        figures.append(plot_pdv(integrator, pdv_initial_x=pdv_initial_x, code_name=code_name,
+                                time_indices=tracer_indices))
+    if tracer_locations is None or tracer_locations:
+        figures.extend([
+            plot_velocity_tracers(integrator, tracer_locations=tracer_locations,
+                                  code_name=code_name, time_indices=tracer_indices),
+            plot_pressure_tracers(integrator, tracer_locations=tracer_locations,
+                                  code_name=code_name, time_indices=tracer_indices),
+        ])
+    if snapshots:
+        figures.extend([
+            plot_pressure_map(integrator, max_time_samples=max_heatmap_times, code_name=code_name,
+                              output_settings=output_settings, time_indices=time_indices),
+            plot_velocity_map(integrator, max_time_samples=max_heatmap_times, code_name=code_name,
+                              output_settings=output_settings, time_indices=time_indices),
+        ])
+        figures.extend(plot_field_snapshots(integrator, times=snapshot_times, fields=snapshot_fields,
+                                            code_name=code_name, time_indices=time_indices))
+    if figures:
+        plt.show()
     return figures

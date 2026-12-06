@@ -1,16 +1,35 @@
-title = "RILL Input Deck"
+title = "double_shock_2p00"
+schema_version = 2
 
-schema_version = 1
+[solver_setup]
+t_start = 0.0                  # us
+t_end = 5.0                    # us; greater than t_start
+resolution = 35.0              # zones/mm; > 0, one spacing for the whole stack
+cycle_max = 1000000            # positive integer
+BL = 0.1                      # linear AV coefficient; >= 0
+BQ = 2.0                      # quadratic AV coefficient; >= 0
+CFL = 0.6                     # 0 < CFL <= 1
 
-[solver_setup]          # Metadata for solver configuration. e.g. timesteps, cell size, etc.
-t_start = 0.00          # simulation start [us]
-t_end = 5               # simulation end [us]
-resolution = 35         # cell size [zones per mm]
+[output]
+plot_dt = 0.005                # us; >= 0, 0 disables time-based snapshots
+plot_every = 0                 # integer >= 0; 0 disables cycle-based snapshots
+tracer_dt = 0.005              # us; >= 0, 0 keeps every cycle
 
+[output.tracers]
+# Locations: adjacent slab names A:B, slab A@fraction (0 <= fraction <= 1),
+# or initial x in mm within the stack. Use unique slab names; pdv enables PDV.
+pdv = "sample:window"
+impact = "flyer_layer:sample"
+ta_al = "backer:flyer_layer"
+mid_x = "sample@0.5"
+
+# Bodies/slabs are ordered left to right and contiguous. Thicknesses are > 0;
+# all thicknesses and body offsets from the stack's left edge must be integer
+# multiples of dx = 1/resolution. Velocities may be any real value in km/s.
 [[bodies]]              # Define bodies with shared velocity and tight initial grouping
 name = "flyer_1"            # Body name
-left_edge = -7.0  # mm      # Body left edge [mm]
-velocity = 2.0    # km/s    # Body shared velocity [km/s]
+left_edge = -7.0            # mm
+velocity = 2.0              # km/s; uniform across this body's slabs
 
 [[bodies.slabs]]        # Define slabs belonging to body (left to right)
 name = "backer"             # unique user-readable name
