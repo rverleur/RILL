@@ -69,8 +69,7 @@ def _map_indices(times, time_indices, settings, maximum):
 
 
 def _figure(title: str, ylabel: str, code_name: str) -> tuple[Figure, Axes]:
-    fig, ax = plt.subplots(figsize=FIGURE_SIZE, dpi=FIGURE_DPI,
-                           layout="none", facecolor="white")
+    fig, ax = plt.subplots(figsize=FIGURE_SIZE, dpi=FIGURE_DPI, layout="none", facecolor="white")
     ax.set_facecolor("white")
     fig.suptitle(f"{code_name} | {title}", fontsize=11, fontweight="bold")
     ax.set_ylabel(ylabel, fontsize=9)
@@ -79,35 +78,54 @@ def _figure(title: str, ylabel: str, code_name: str) -> tuple[Figure, Axes]:
     return fig, ax
 
 
-def _set_plot_area(fig: Figure, ax: Axes, bottom: float, top: float,
-                   colorbar_axes: Axes | None) -> None:
+def _set_plot_area(
+    fig: Figure, ax: Axes, bottom: float, top: float, colorbar_axes: Axes | None
+) -> None:
     """Reserve physical panel dimensions independently of legend height."""
     width, height = HEATMAP_AXES_SIZE if colorbar_axes is not None else LINE_AXES_SIZE
     left = 0.65 if colorbar_axes is not None else 0.7
     figure_width = FIGURE_SIZE[0]
     figure_height = bottom + height + top
     fig.set_size_inches(figure_width, figure_height, forward=True)
-    ax.set_position((left / figure_width, bottom / figure_height,
-                     width / figure_width, height / figure_height))
+    ax.set_position(
+        (left / figure_width, bottom / figure_height, width / figure_width, height / figure_height)
+    )
     if colorbar_axes is not None:
         colorbar_axes.set_box_aspect(None)
         colorbar_axes.set_aspect("auto")
-        colorbar_axes.set_position(((left + width + 0.15) / figure_width,
-                                    bottom / figure_height,
-                                    HEATMAP_COLORBAR_WIDTH / figure_width,
-                                    height / figure_height))
-    fig.suptitle(fig.get_suptitle(), y=1 - 0.08 / figure_height,
-                 fontsize=11, fontweight="bold", va="top")
+        colorbar_axes.set_position(
+            (
+                (left + width + 0.15) / figure_width,
+                bottom / figure_height,
+                HEATMAP_COLORBAR_WIDTH / figure_width,
+                height / figure_height,
+            )
+        )
+    fig.suptitle(
+        fig.get_suptitle(), y=1 - 0.08 / figure_height, fontsize=11, fontweight="bold", va="top"
+    )
 
 
-def _legend(ax: Axes, handles: Sequence[Artist], fontsize: float,
-             ncols: int, *, heatmap: bool) -> Legend:
-    legend = ax.legend(handles=handles, fontsize=fontsize, ncols=ncols,
-                       loc="lower left", borderaxespad=0, frameon=True,
-                       columnspacing=1.0, labelspacing=0.35,
-                       fancybox=False, shadow=False, facecolor="white",
-                       edgecolor="black", framealpha=1.0, labelcolor="black",
-                       handlelength=3.5 if heatmap else 2.0)
+def _legend(
+    ax: Axes, handles: Sequence[Artist], fontsize: float, ncols: int, *, heatmap: bool
+) -> Legend:
+    legend = ax.legend(
+        handles=handles,
+        fontsize=fontsize,
+        ncols=ncols,
+        loc="lower left",
+        borderaxespad=0,
+        frameon=True,
+        columnspacing=1.0,
+        labelspacing=0.35,
+        fancybox=False,
+        shadow=False,
+        facecolor="white",
+        edgecolor="black",
+        framealpha=1.0,
+        labelcolor="black",
+        handlelength=3.5 if heatmap else 2.0,
+    )
     legend.set_in_layout(False)
     return legend
 
@@ -128,31 +146,44 @@ def _place_legend_inside(ax: Axes, legend: Legend) -> bool:
         clearance = 2 + artist.get_linewidth() / 2
         if artist in ax.lines and artist.get_marker() not in (None, "None", "", " "):
             clearance += artist.get_markersize() / 2
-        paths.append((artist.get_transform().transform_path(artist.get_path()),
-                      clearance * pixels_per_point))
+        paths.append(
+            (artist.get_transform().transform_path(artist.get_path()), clearance * pixels_per_point)
+        )
     texts = [text.get_window_extent() for text in ax.texts if text.get_visible()]
     # Background tension shading is decorative and intentionally excluded.
     # Try the corners first, then search the remaining interior space.
     x_values = np.linspace(area.x0, area.x1 - extent.width, 7)
     y_values = np.linspace(area.y0, area.y1 - extent.height, 7)
-    candidates = [(x_values[-1], y_values[-1]), (x_values[0], y_values[-1]),
-                  (x_values[-1], y_values[0]), (x_values[0], y_values[0])]
+    candidates = [
+        (x_values[-1], y_values[-1]),
+        (x_values[0], y_values[-1]),
+        (x_values[-1], y_values[0]),
+        (x_values[0], y_values[0]),
+    ]
     candidates.extend((x, y) for y in reversed(y_values) for x in reversed(x_values))
     for x, y in candidates:
         box = Bbox.from_bounds(x, y, extent.width, extent.height)
         if any(box.overlaps(text) for text in texts):
             continue
-        if any(path.intersects_bbox(box.padded(clearance), filled=False)
-               or box.padded(clearance).count_contains(path.vertices)
-               for path, clearance in paths):
+        if any(
+            path.intersects_bbox(box.padded(clearance), filled=False)
+            or box.padded(clearance).count_contains(path.vertices)
+            for path, clearance in paths
+        ):
             continue
         legend.set_bbox_to_anchor(ax.transAxes.inverted().transform((x, y)))
         return True
     return False
 
 
-def _finish_figure(fig: Figure, ax: Axes, handles: Sequence[Artist], *,
-                   fontsize: float = 7, colorbar_axes: Axes | None = None) -> None:
+def _finish_figure(
+    fig: Figure,
+    ax: Axes,
+    handles: Sequence[Artist],
+    *,
+    fontsize: float = 7,
+    colorbar_axes: Axes | None = None,
+) -> None:
     """Keep active areas fixed; grow the canvas when a legend goes below."""
     fig.tight_layout()
     _set_plot_area(fig, ax, 0.55, 0.5, colorbar_axes)
@@ -185,9 +216,7 @@ def _finish_figure(fig: Figure, ax: Axes, handles: Sequence[Artist], *,
 
 def _material_name(name: str) -> str:
     key = name.lower().replace("_", "").replace(" ", "").replace("-", "")
-    return {"materialx": "Material X", "pmma": "PMMA"}.get(
-        key, name.replace("_", " ").title()
-    )
+    return {"materialx": "Material X", "pmma": "PMMA"}.get(key, name.replace("_", " ").title())
 
 
 def _event_label(integrator: Leapfrog, event: str, *, run: str | None = None) -> str:
@@ -200,15 +229,16 @@ def _event_label(integrator: Leapfrog, event: str, *, run: str | None = None) ->
         stop = integrator.early_stop
         when, cell, material = stop["time"], stop["cell_index"], stop["material"]
     prefix = f"{run}: " if run is not None else ""
-    return (f"{prefix}{event}: {when:.2f} µs\n"
-            f"cell {cell} ({material.replace('_', ' ').lower()})")
+    return f"{prefix}{event}: {when:.2f} µs\ncell {cell} ({material.replace('_', ' ').lower()})"
 
 
 def _interfaces(integrator: Leapfrog) -> list[tuple[str, float]]:
     return [
-        (f"{_material_name(left.material.name)}/{_material_name(right.material.name)}",
-         float(right.left_edge))
-        for left, right in zip(integrator.slabs[:-1], integrator.slabs[1:])
+        (
+            f"{_material_name(left.material.name)}/{_material_name(right.material.name)}",
+            float(right.left_edge),
+        )
+        for left, right in zip(integrator.slabs[:-1], integrator.slabs[1:], strict=True)
     ]
 
 
@@ -224,7 +254,8 @@ def _pdv_face(integrator: Leapfrog, initial_x: float | None) -> int:
     if initial_x is not None:
         return _face_index(integrator, initial_x, exact=True)
     candidates = [
-        position for name, position in _interfaces(integrator)
+        position
+        for name, position in _interfaces(integrator)
         if set(name.split("/")) == {"Material X", "PMMA"}
     ]
     if len(candidates) != 1:
@@ -232,8 +263,9 @@ def _pdv_face(integrator: Leapfrog, initial_x: float | None) -> int:
     return _face_index(integrator, candidates[0], exact=True)
 
 
-def _tracer_faces(integrator: Leapfrog,
-                  tracer_locations: Mapping[str, float] | None = None) -> list[tuple[str, int]]:
+def _tracer_faces(
+    integrator: Leapfrog, tracer_locations: Mapping[str, float] | None = None
+) -> list[tuple[str, int]]:
     """Resolve named initial positions consistently for plots and output logs."""
     if tracer_locations is None:
         locations = [("Left free surface", float(integrator.faces.position[0, 0]))]
@@ -246,8 +278,9 @@ def _tracer_faces(integrator: Leapfrog,
     return [(name, _face_index(integrator, initial_x)) for name, initial_x in locations]
 
 
-def _cell_tracers(integrator: Leapfrog,
-                  tracer_locations: Mapping[str, float] | None = None) -> list[tuple[str, int]]:
+def _cell_tracers(
+    integrator: Leapfrog, tracer_locations: Mapping[str, float] | None = None
+) -> list[tuple[str, int]]:
     """Keep both material states beside an interface; omit exterior ghost cells."""
     count = integrator.centers.pressure.shape[0] - 2
     tracers = []
@@ -264,31 +297,57 @@ def _mark_tension(ax: Axes, integrator: Leapfrog, end_time: float) -> list[Artis
     if onset is not None and np.isfinite(onset):
         # A fill collection keeps this background out of automatic legend
         # placement's patch bounding boxes; the marker identifies the event.
-        ax.fill_between([onset, end_time], 0, 1, transform=ax.get_xaxis_transform(),
-                        facecolor=TENSION_SHADE, edgecolor="none", alpha=1.0,
-                        zorder=0)
-        marker = ax.axvline(onset, color="tab:red", linestyle="--", linewidth=1.0,
-                           label=_event_label(integrator, "First tension"), zorder=1)
+        ax.fill_between(
+            [onset, end_time],
+            0,
+            1,
+            transform=ax.get_xaxis_transform(),
+            facecolor=TENSION_SHADE,
+            edgecolor="none",
+            alpha=1.0,
+            zorder=0,
+        )
+        marker = ax.axvline(
+            onset,
+            color="tab:red",
+            linestyle="--",
+            linewidth=1.0,
+            label=_event_label(integrator, "First tension"),
+            zorder=1,
+        )
         return [marker]
     return []
 
 
-def _mark_early_stop(ax: Axes, integrator: Leapfrog, *, horizontal: bool = False,
-                      run: str | None = None, color: str = "tab:orange") -> list[Artist]:
+def _mark_early_stop(
+    ax: Axes,
+    integrator: Leapfrog,
+    *,
+    horizontal: bool = False,
+    run: str | None = None,
+    color: str = "tab:orange",
+) -> list[Artist]:
     stop = getattr(integrator, "early_stop", None)
     if stop is None and not getattr(integrator, "cycle_limit_reached", False):
         return []
     when = stop["time"] if stop else integrator.t
-    label = (_event_label(integrator, "Early stop", run=run) if stop
-             else f"{run + ': ' if run else ''}Cycle limit: {when:.2f} µs")
+    label = (
+        _event_label(integrator, "Early stop", run=run)
+        if stop
+        else f"{run + ': ' if run else ''}Cycle limit: {when:.2f} µs"
+    )
     draw = ax.axhline if horizontal else ax.axvline
-    marker = draw(when, color=color, linestyle="-.", linewidth=1.1,
-                  label=label, zorder=3)
+    marker = draw(when, color=color, linestyle="-.", linewidth=1.1, label=label, zorder=3)
     return [marker]
 
 
-def plot_pdv(integrator: Leapfrog, *, pdv_initial_x: float | None = None,
-             code_name: str = "RILL", time_indices=None) -> Figure:
+def plot_pdv(
+    integrator: Leapfrog,
+    *,
+    pdv_initial_x: float | None = None,
+    code_name: str = "RILL",
+    time_indices=None,
+) -> Figure:
     """Plot the PDV node, using a fixed initial face and staggered velocity times."""
     whole, velocity_time = _time_axes(integrator)
     indices = _selected_indices(len(whole), time_indices)
@@ -296,14 +355,27 @@ def plot_pdv(integrator: Leapfrog, *, pdv_initial_x: float | None = None,
     fig, ax = _figure("PDV trace", r"Particle velocity, $u$ [km/s]", code_name)
     tension_handles = _mark_tension(ax, integrator, whole[-1])
     x0 = integrator.faces.position[face, 0]
-    line, = ax.plot(velocity_time[indices], integrator.faces.velocity[face, indices], color="tab:blue",
-                    linewidth=1.4, label=fr"PDV node: $x_0={x0:g}$ mm", zorder=2,
-                    marker="o" if velocity_time.size == 1 else None, markersize=3)
+    (line,) = ax.plot(
+        velocity_time[indices],
+        integrator.faces.velocity[face, indices],
+        color="tab:blue",
+        linewidth=1.4,
+        label=rf"PDV node: $x_0={x0:g}$ mm",
+        zorder=2,
+        marker="o" if velocity_time.size == 1 else None,
+        markersize=3,
+    )
     widths = np.diff(integrator.faces.position[:, 0])
-    zoning = (f"{widths[0]:.5g}" if np.allclose(widths, widths[0])
-              else f"{widths.min():.4g}–{widths.max():.4g}")
-    ax.set_title(fr"$u_{{fly}}={integrator.slabs[0].velocity:g}$ km/s, "
-                 fr"$\Delta x_0={zoning}$ mm", fontsize=9)
+    zoning = (
+        f"{widths[0]:.5g}"
+        if np.allclose(widths, widths[0])
+        else f"{widths.min():.4g}–{widths.max():.4g}"
+    )
+    ax.set_title(
+        rf"$u_{{fly}}={integrator.slabs[0].velocity:g}$ km/s, "
+        rf"$\Delta x_0={zoning}$ mm",
+        fontsize=9,
+    )
     ax.set_xlabel(r"Time, $t$ [µs]", fontsize=9)
     ax.set_xlim(integrator.t_start, integrator.t_end)
     stop_handles = _mark_early_stop(ax, integrator)
@@ -311,9 +383,13 @@ def plot_pdv(integrator: Leapfrog, *, pdv_initial_x: float | None = None,
     return fig
 
 
-def plot_velocity_tracers(integrator: Leapfrog, *,
-                          tracer_locations: Mapping[str, float] | None = None,
-                          code_name: str = "RILL", time_indices=None) -> Figure:
+def plot_velocity_tracers(
+    integrator: Leapfrog,
+    *,
+    tracer_locations: Mapping[str, float] | None = None,
+    code_name: str = "RILL",
+    time_indices=None,
+) -> Figure:
     """Follow initial face locations; off-grid requests use the nearest face.
 
     Defaults are the two free surfaces and every material interface. Legends
@@ -326,34 +402,15 @@ def plot_velocity_tracers(integrator: Leapfrog, *,
     handles = []
     for name, face in _tracer_faces(integrator, tracer_locations):
         x0 = integrator.faces.position[face, 0]
-        line, = ax.plot(velocity_time[indices], integrator.faces.velocity[face, indices], linewidth=1.1,
-                        label=fr"{name}: $x_0={x0:g}$ mm", zorder=2,
-                        marker="o" if velocity_time.size == 1 else None, markersize=3)
-        handles.append(line)
-    ax.set_xlabel(r"Time, $t$ [µs]", fontsize=9)
-    ax.set_xlim(integrator.t_start, integrator.t_end)
-    stop_handles = _mark_early_stop(ax, integrator)
-    _finish_figure(fig, ax, [*handles, *tension_handles, *stop_handles],
-                   fontsize=6.5)
-    return fig
-
-
-def plot_pressure_tracers(integrator: Leapfrog, *,
-                          tracer_locations: Mapping[str, float] | None = None,
-                          code_name: str = "RILL", time_indices=None) -> Figure:
-    """Display actual cell pressures beside each named face, without averaging."""
-    whole, _ = _time_axes(integrator)
-    indices = _selected_indices(len(whole), time_indices)
-    fig, ax = _figure("Pressure-time tracers", r"Pressure, $P$ [GPa]", code_name)
-    tension_handles = _mark_tension(ax, integrator, whole[-1])
-    handles = []
-    for index, (name, cell) in enumerate(_cell_tracers(integrator, tracer_locations)):
-        x0 = 0.5 * (integrator.faces.position[cell - 1, 0]
-                    + integrator.faces.position[cell, 0])
-        line, = ax.plot(whole[indices], integrator.centers.pressure[cell, indices], linewidth=1.1,
-                        linestyle=("-", "--", "-.", ":")[index % 4],
-                        label=f"{name}\n$x_0={x0:.3f}$ mm", zorder=2,
-                        marker="o" if whole.size == 1 else None, markersize=3)
+        (line,) = ax.plot(
+            velocity_time[indices],
+            integrator.faces.velocity[face, indices],
+            linewidth=1.1,
+            label=rf"{name}: $x_0={x0:g}$ mm",
+            zorder=2,
+            marker="o" if velocity_time.size == 1 else None,
+            markersize=3,
+        )
         handles.append(line)
     ax.set_xlabel(r"Time, $t$ [µs]", fontsize=9)
     ax.set_xlim(integrator.t_start, integrator.t_end)
@@ -362,9 +419,48 @@ def plot_pressure_tracers(integrator: Leapfrog, *,
     return fig
 
 
-def _finish_time_position_map(fig: Figure, ax: Axes, mesh: QuadMesh,
-                              integrator: Leapfrog, positions: np.ndarray,
-                              times: np.ndarray, colorbar_label: str) -> None:
+def plot_pressure_tracers(
+    integrator: Leapfrog,
+    *,
+    tracer_locations: Mapping[str, float] | None = None,
+    code_name: str = "RILL",
+    time_indices=None,
+) -> Figure:
+    """Display actual cell pressures beside each named face, without averaging."""
+    whole, _ = _time_axes(integrator)
+    indices = _selected_indices(len(whole), time_indices)
+    fig, ax = _figure("Pressure-time tracers", r"Pressure, $P$ [GPa]", code_name)
+    tension_handles = _mark_tension(ax, integrator, whole[-1])
+    handles = []
+    for index, (name, cell) in enumerate(_cell_tracers(integrator, tracer_locations)):
+        x0 = 0.5 * (integrator.faces.position[cell - 1, 0] + integrator.faces.position[cell, 0])
+        (line,) = ax.plot(
+            whole[indices],
+            integrator.centers.pressure[cell, indices],
+            linewidth=1.1,
+            linestyle=("-", "--", "-.", ":")[index % 4],
+            label=f"{name}\n$x_0={x0:.3f}$ mm",
+            zorder=2,
+            marker="o" if whole.size == 1 else None,
+            markersize=3,
+        )
+        handles.append(line)
+    ax.set_xlabel(r"Time, $t$ [µs]", fontsize=9)
+    ax.set_xlim(integrator.t_start, integrator.t_end)
+    stop_handles = _mark_early_stop(ax, integrator)
+    _finish_figure(fig, ax, [*handles, *tension_handles, *stop_handles], fontsize=6.5)
+    return fig
+
+
+def _finish_time_position_map(
+    fig: Figure,
+    ax: Axes,
+    mesh: QuadMesh,
+    integrator: Leapfrog,
+    positions: np.ndarray,
+    times: np.ndarray,
+    colorbar_label: str,
+) -> None:
     """Apply shared heatmap labels and overlays using the displayed face geometry."""
     colorbar = fig.colorbar(mesh, ax=ax, pad=0.02)
     colorbar.set_label(colorbar_label, fontsize=8)
@@ -374,34 +470,54 @@ def _finish_time_position_map(fig: Figure, ax: Axes, mesh: QuadMesh,
     for index, (name, initial_x) in enumerate(_interfaces(integrator)):
         face = _face_index(integrator, initial_x, exact=True)
         # An opaque black outline keeps light lines visible on the map and legend.
-        line, = ax.plot(positions[face], times, color="white",
-                        linestyle=INTERFACE_LINESTYLES[index % len(INTERFACE_LINESTYLES)],
-                        linewidth=0.8, label=name, zorder=2,
-                        path_effects=[patheffects.Stroke(linewidth=1.6, foreground="black"),
-                                      patheffects.Normal()])
+        (line,) = ax.plot(
+            positions[face],
+            times,
+            color="white",
+            linestyle=INTERFACE_LINESTYLES[index % len(INTERFACE_LINESTYLES)],
+            linewidth=0.8,
+            label=name,
+            zorder=2,
+            path_effects=[
+                patheffects.Stroke(linewidth=1.6, foreground="black"),
+                patheffects.Normal(),
+            ],
+        )
         handles.append(line)
     for face in (0, -1):
         ax.plot(positions[face], times, color="white", linewidth=0.8, zorder=2)
     onset = integrator.tensile_time
     if onset is not None and np.isfinite(onset):
-        marker = ax.axhline(onset, color="cyan", linestyle=":", linewidth=1.0,
-                           label=_event_label(integrator, "First tension"), zorder=3,
-                           path_effects=[patheffects.Stroke(linewidth=1.8, foreground="black"),
-                                         patheffects.Normal()])
+        marker = ax.axhline(
+            onset,
+            color="cyan",
+            linestyle=":",
+            linewidth=1.0,
+            label=_event_label(integrator, "First tension"),
+            zorder=3,
+            path_effects=[
+                patheffects.Stroke(linewidth=1.8, foreground="black"),
+                patheffects.Normal(),
+            ],
+        )
         handles.append(marker)
     ax.set_xlabel(r"Current position, $x$ [mm]", fontsize=9)
     # The requested time range remains visible beyond incomplete histories.
     ax.set_ylim(integrator.t_start, integrator.t_end)
-    ax.set_xlim(float(integrator.faces.position.min()),
-                float(integrator.faces.position.max()))
+    ax.set_xlim(float(integrator.faces.position.min()), float(integrator.faces.position.max()))
     ax.set_aspect("auto")
     handles.extend(_mark_early_stop(ax, integrator, horizontal=True))
     _finish_figure(fig, ax, handles, fontsize=6.5, colorbar_axes=colorbar.ax)
 
 
-def plot_pressure_map(integrator: Leapfrog, *, max_time_samples: int | None = 800,
-                      code_name: str = "RILL", output_settings: OutputSetup | None = None,
-                      time_indices=None) -> Figure:
+def plot_pressure_map(
+    integrator: Leapfrog,
+    *,
+    max_time_samples: int | None = 800,
+    code_name: str = "RILL",
+    output_settings: OutputSetup | None = None,
+    time_indices=None,
+) -> Figure:
     """Plot pressure in current physical coordinates with moving interfaces.
 
     Only the displayed time samples may be thinned; all spatial cells remain.
@@ -419,23 +535,34 @@ def plot_pressure_map(integrator: Leapfrog, *, max_time_samples: int | None = 80
         raise ValueError("The pressure history contains no finite values to plot.")
 
     time_edges = np.concatenate(([times[0]], 0.5 * (times[:-1] + times[1:]), [times[-1]]))
-    position_edges = np.concatenate((positions[:, :1],
-                                     0.5 * (positions[:, :-1] + positions[:, 1:]),
-                                     positions[:, -1:]), axis=1).T
+    position_edges = np.concatenate(
+        (positions[:, :1], 0.5 * (positions[:, :-1] + positions[:, 1:]), positions[:, -1:]), axis=1
+    ).T
     time_grid = np.broadcast_to(time_edges[:, None], position_edges.shape)
 
     fig, ax = _figure("Pressure time-position map", r"Time, $t$ [µs]", code_name)
-    mesh = ax.pcolormesh(position_edges, time_grid, pressure, shading="flat",
-                         cmap=plt.get_cmap(HEATMAP_CMAP).with_extremes(bad="white"),
-                         vmin=0.0, vmax=max(float(pressure.max()), 1e-12), zorder=0)
-    _finish_time_position_map(fig, ax, mesh, integrator, positions, times,
-                              r"Pressure, $P$ [GPa]")
+    mesh = ax.pcolormesh(
+        position_edges,
+        time_grid,
+        pressure,
+        shading="flat",
+        cmap=plt.get_cmap(HEATMAP_CMAP).with_extremes(bad="white"),
+        vmin=0.0,
+        vmax=max(float(pressure.max()), 1e-12),
+        zorder=0,
+    )
+    _finish_time_position_map(fig, ax, mesh, integrator, positions, times, r"Pressure, $P$ [GPa]")
     return fig
 
 
-def plot_velocity_map(integrator: Leapfrog, *, max_time_samples: int | None = 800,
-                      code_name: str = "RILL", output_settings: OutputSetup | None = None,
-                      time_indices=None) -> Figure:
+def plot_velocity_map(
+    integrator: Leapfrog,
+    *,
+    max_time_samples: int | None = 800,
+    code_name: str = "RILL",
+    output_settings: OutputSetup | None = None,
+    time_indices=None,
+) -> Figure:
     """Color face velocities at their half-step times and midpoint positions.
 
     Each face value fills a display bin bounded by neighboring face midpoints;
@@ -450,8 +577,9 @@ def plot_velocity_map(integrator: Leapfrog, *, max_time_samples: int | None = 80
     times = velocity_time[indices]
     positions = integrator.faces.position[:, indices].copy()
     later = indices > 0
-    positions[:, later] = 0.5 * (integrator.faces.position[:, indices[later] - 1]
-                                 + positions[:, later])
+    positions[:, later] = 0.5 * (
+        integrator.faces.position[:, indices[later] - 1] + positions[:, later]
+    )
     if not np.all(np.isfinite(positions)):
         raise ValueError("Cannot draw moving mesh geometry with nonfinite positions.")
     velocity = np.ma.masked_invalid(integrator.faces.velocity[:, indices].T)
@@ -459,29 +587,45 @@ def plot_velocity_map(integrator: Leapfrog, *, max_time_samples: int | None = 80
         raise ValueError("The velocity history contains no finite values to plot.")
 
     # One spatial display bin per face, clipped to the physical domain.
-    spatial_edges = np.concatenate((positions[:1],
-                                    0.5 * (positions[:-1] + positions[1:]),
-                                    positions[-1:]), axis=0)
+    spatial_edges = np.concatenate(
+        (positions[:1], 0.5 * (positions[:-1] + positions[1:]), positions[-1:]), axis=0
+    )
     time_edges = np.concatenate(([times[0]], 0.5 * (times[:-1] + times[1:]), [times[-1]]))
-    position_edges = np.concatenate((spatial_edges[:, :1],
-                                     0.5 * (spatial_edges[:, :-1] + spatial_edges[:, 1:]),
-                                     spatial_edges[:, -1:]), axis=1).T
+    position_edges = np.concatenate(
+        (
+            spatial_edges[:, :1],
+            0.5 * (spatial_edges[:, :-1] + spatial_edges[:, 1:]),
+            spatial_edges[:, -1:],
+        ),
+        axis=1,
+    ).T
     time_grid = np.broadcast_to(time_edges[:, None], position_edges.shape)
 
     fig, ax = _figure("Velocity time-position map", r"Time, $t$ [µs]", code_name)
-    mesh = ax.pcolormesh(position_edges, time_grid, velocity, shading="flat",
-                         cmap=plt.get_cmap(HEATMAP_CMAP).with_extremes(bad="white"),
-                         vmin=min(float(velocity.min()), 0.0),
-                         vmax=max(float(velocity.max()), 1e-12), zorder=0)
-    _finish_time_position_map(fig, ax, mesh, integrator, positions, times,
-                              r"Particle velocity, $u$ [km/s]")
+    mesh = ax.pcolormesh(
+        position_edges,
+        time_grid,
+        velocity,
+        shading="flat",
+        cmap=plt.get_cmap(HEATMAP_CMAP).with_extremes(bad="white"),
+        vmin=min(float(velocity.min()), 0.0),
+        vmax=max(float(velocity.max()), 1e-12),
+        zorder=0,
+    )
+    _finish_time_position_map(
+        fig, ax, mesh, integrator, positions, times, r"Particle velocity, $u$ [km/s]"
+    )
     return fig
 
 
-def plot_field_snapshots(integrator: Leapfrog, *, times: Sequence[float] | None = None,
-                          fields: Sequence[str] = ("velocity", "pressure", "density",
-                                                   "energy", "specific_volume"),
-                          code_name: str = "RILL", time_indices=None) -> list[Figure]:
+def plot_field_snapshots(
+    integrator: Leapfrog,
+    *,
+    times: Sequence[float] | None = None,
+    fields: Sequence[str] = ("velocity", "pressure", "density", "energy", "specific_volume"),
+    code_name: str = "RILL",
+    time_indices=None,
+) -> list[Figure]:
     """Plot selected stored snapshots, labeling actual sample times.
 
     Velocity uses its own half-step times and midpoint face positions. Other
@@ -492,9 +636,10 @@ def plot_field_snapshots(integrator: Leapfrog, *, times: Sequence[float] | None 
     """
     whole, velocity_time = _time_axes(integrator)
     selected = _selected_indices(len(whole), time_indices)
-    requested = np.asarray(np.linspace(integrator.t_start, integrator.t_end, 4)
-                           if times is None else times,
-                           dtype=float)
+    requested = np.asarray(
+        np.linspace(integrator.t_start, integrator.t_end, 4) if times is None else times,
+        dtype=float,
+    )
     tolerance = 16 * np.finfo(float).eps * max(1.0, abs(integrator.t))
     available = requested <= integrator.t + tolerance
     labels = {
@@ -511,37 +656,50 @@ def plot_field_snapshots(integrator: Leapfrog, *, times: Sequence[float] | None 
         if field not in labels:
             raise ValueError(f"Unknown snapshot field {field!r}; choose from {tuple(labels)}.")
         sample_times = velocity_time if field == "velocity" else whole
-        indices = np.unique([selected[np.argmin(np.abs(sample_times[selected] - time))]
-                             for time in requested[available]])
+        indices = np.unique(
+            [
+                selected[np.argmin(np.abs(sample_times[selected] - time))]
+                for time in requested[available]
+            ]
+        )
         title, ylabel = labels[field]
         fig, ax = _figure(title, ylabel, code_name)
         handles = []
         for index in indices:
-            label = fr"$t={sample_times[index]:.5g}$ µs"
+            label = rf"$t={sample_times[index]:.5g}$ µs"
             positions = integrator.faces.position[:, index]
             if field == "velocity":
                 if index > 0:
                     positions = 0.5 * (integrator.faces.position[:, index - 1] + positions)
-                handle, = ax.plot(positions, integrator.faces.velocity[:, index],
-                                  linewidth=1.1, label=label)
+                (handle,) = ax.plot(
+                    positions, integrator.faces.velocity[:, index], linewidth=1.1, label=label
+                )
             else:
-                values = (1.0 / integrator.centers.density[1:-1, index]
-                          if field == "specific_volume"
-                          else getattr(integrator.centers, field)[1:-1, index])
+                values = (
+                    1.0 / integrator.centers.density[1:-1, index]
+                    if field == "specific_volume"
+                    else getattr(integrator.centers, field)[1:-1, index]
+                )
                 handle = ax.stairs(values, positions, baseline=None, linewidth=1.1, label=label)
             handles.append(handle)
         ax.set_xlabel(r"Current position, $x$ [mm]", fontsize=9)
         if not indices.size:
-            ax.set_xlim(float(integrator.faces.position.min()),
-                        float(integrator.faces.position.max()))
+            ax.set_xlim(
+                float(integrator.faces.position.min()), float(integrator.faces.position.max())
+            )
             ax.set_yticks([])
         _finish_figure(fig, ax, handles)
         figures.append(fig)
     return figures
 
 
-def plot_pdv_comparison(runs: Mapping[str, Leapfrog], *, title: str = "PDV comparison",
-                         pdv_initial_x: float | None = None, code_name: str = "RILL") -> Figure:
+def plot_pdv_comparison(
+    runs: Mapping[str, Leapfrog],
+    *,
+    title: str = "PDV comparison",
+    pdv_initial_x: float | None = None,
+    code_name: str = "RILL",
+) -> Figure:
     """Overlay supplied completed or early-stopped runs.
 
     Mapping keys become curve labels. This helper never creates or runs cases;
@@ -557,35 +715,53 @@ def plot_pdv_comparison(runs: Mapping[str, Leapfrog], *, title: str = "PDV compa
     for label, integrator in runs.items():
         whole, velocity_time = _time_axes(integrator)
         face = _pdv_face(integrator, pdv_initial_x)
-        line, = ax.plot(velocity_time, integrator.faces.velocity[face], linewidth=1.2,
-                        label=label, zorder=2,
-                        marker="o" if velocity_time.size == 1 else None, markersize=3)
+        (line,) = ax.plot(
+            velocity_time,
+            integrator.faces.velocity[face],
+            linewidth=1.2,
+            label=label,
+            zorder=2,
+            marker="o" if velocity_time.size == 1 else None,
+            markersize=3,
+        )
         handles.append(line)
         limits.append((integrator.t_start, integrator.t_end))
         onset = integrator.tensile_time
         if onset is not None and np.isfinite(onset):
-            marker = ax.axvline(onset, color=line.get_color(), linestyle=":", linewidth=0.9,
-                               label=_event_label(integrator, "First tension", run=label),
-                               zorder=1)
+            marker = ax.axvline(
+                onset,
+                color=line.get_color(),
+                linestyle=":",
+                linewidth=0.9,
+                label=_event_label(integrator, "First tension", run=label),
+                zorder=1,
+            )
             tension_handles.append(marker)
-        stop_handles.extend(_mark_early_stop(ax, integrator, run=label,
-                                            color=line.get_color()))
+        stop_handles.extend(_mark_early_stop(ax, integrator, run=label, color=line.get_color()))
     ax.set_xlabel(r"Time, $t$ [µs]", fontsize=9)
     ax.set_xlim(min(start for start, _ in limits), max(end for _, end in limits))
-    _finish_figure(fig, ax, [*handles, *tension_handles, *stop_handles],
-                   fontsize=6.5)
+    _finish_figure(fig, ax, [*handles, *tension_handles, *stop_handles], fontsize=6.5)
     return fig
 
 
-def plot_project(integrator: Leapfrog, *, code_name: str = "RILL",
-                  tracer_locations: Mapping[str, float] | None = None,
-                  snapshot_times: Sequence[float] | None = None,
-                  snapshot_fields: Sequence[str] = ("velocity", "pressure", "density",
-                                                     "energy", "specific_volume"),
-                  pdv_initial_x: float | None = None,
-                  max_heatmap_times: int | None = 800,
-                  output_settings: OutputSetup | None = None,
-                  time_indices=None) -> list[Figure]:
+def plot_project(
+    integrator: Leapfrog,
+    *,
+    code_name: str = "RILL",
+    tracer_locations: Mapping[str, float] | None = None,
+    snapshot_times: Sequence[float] | None = None,
+    snapshot_fields: Sequence[str] = (
+        "velocity",
+        "pressure",
+        "density",
+        "energy",
+        "specific_volume",
+    ),
+    pdv_initial_x: float | None = None,
+    max_heatmap_times: int | None = 800,
+    output_settings: OutputSetup | None = None,
+    time_indices=None,
+) -> list[Figure]:
     """Display the available per-run project figures with one plt.show().
 
     No files are saved. Comparison figures need additional completed runs;
@@ -593,36 +769,74 @@ def plot_project(integrator: Leapfrog, *, code_name: str = "RILL",
     """
     whole, _ = _time_axes(integrator)
     tracer_indices = None
-    snapshots = output_settings is None or output_settings.plot_dt > 0 or output_settings.plot_every > 0
+    snapshots = (
+        output_settings is None or output_settings.plot_dt > 0 or output_settings.plot_every > 0
+    )
     if output_settings is not None:
         if tracer_locations is None:
             tracer_locations = output_settings.locations(integrator.slabs)
         tracer_indices = output_settings.indices(whole, dt=output_settings.tracer_dt)
         if snapshots and time_indices is None:
-            time_indices = output_settings.indices(whole, dt=output_settings.plot_dt,
-                                                     every=output_settings.plot_every)
+            time_indices = output_settings.indices(
+                whole, dt=output_settings.plot_dt, every=output_settings.plot_every
+            )
     figures = []
     if output_settings is None or pdv_initial_x is not None or "pdv" in tracer_locations:
         if pdv_initial_x is None and tracer_locations:
             pdv_initial_x = tracer_locations.get("pdv")
-        figures.append(plot_pdv(integrator, pdv_initial_x=pdv_initial_x, code_name=code_name,
-                                time_indices=tracer_indices))
+        figures.append(
+            plot_pdv(
+                integrator,
+                pdv_initial_x=pdv_initial_x,
+                code_name=code_name,
+                time_indices=tracer_indices,
+            )
+        )
     if tracer_locations is None or tracer_locations:
-        figures.extend([
-            plot_velocity_tracers(integrator, tracer_locations=tracer_locations,
-                                  code_name=code_name, time_indices=tracer_indices),
-            plot_pressure_tracers(integrator, tracer_locations=tracer_locations,
-                                  code_name=code_name, time_indices=tracer_indices),
-        ])
+        figures.extend(
+            [
+                plot_velocity_tracers(
+                    integrator,
+                    tracer_locations=tracer_locations,
+                    code_name=code_name,
+                    time_indices=tracer_indices,
+                ),
+                plot_pressure_tracers(
+                    integrator,
+                    tracer_locations=tracer_locations,
+                    code_name=code_name,
+                    time_indices=tracer_indices,
+                ),
+            ]
+        )
     if snapshots:
-        figures.extend([
-            plot_pressure_map(integrator, max_time_samples=max_heatmap_times, code_name=code_name,
-                              output_settings=output_settings, time_indices=time_indices),
-            plot_velocity_map(integrator, max_time_samples=max_heatmap_times, code_name=code_name,
-                              output_settings=output_settings, time_indices=time_indices),
-        ])
-        figures.extend(plot_field_snapshots(integrator, times=snapshot_times, fields=snapshot_fields,
-                                            code_name=code_name, time_indices=time_indices))
+        figures.extend(
+            [
+                plot_pressure_map(
+                    integrator,
+                    max_time_samples=max_heatmap_times,
+                    code_name=code_name,
+                    output_settings=output_settings,
+                    time_indices=time_indices,
+                ),
+                plot_velocity_map(
+                    integrator,
+                    max_time_samples=max_heatmap_times,
+                    code_name=code_name,
+                    output_settings=output_settings,
+                    time_indices=time_indices,
+                ),
+            ]
+        )
+        figures.extend(
+            plot_field_snapshots(
+                integrator,
+                times=snapshot_times,
+                fields=snapshot_fields,
+                code_name=code_name,
+                time_indices=time_indices,
+            )
+        )
     if figures:
         plt.show()
     return figures

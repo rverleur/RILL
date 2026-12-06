@@ -338,6 +338,29 @@ No new permanent scientific verification suite was added. Files changed were
 \path{python/README.md}, \path{AI_USAGE.md}, and this declaration.
 The report PDF was not rebuilt.
 
+I subsequently requested Ruff formatter and linter configuration. Codex installed
+Ruff 0.17.6, configured selected lint rules and consistent formatting, updated
+the dependency files, and documented commands. Initial checks reported existing
+lint and formatting findings; no source fixes or formatting were applied.
+Files changed were \path{python/pyproject.toml},
+\path{python/requirements.txt}, \path{python/requirements-lock.txt},
+\path{python/README.md}, the local \path{AI_USAGE.md}, and this declaration.
+The report PDF was not rebuilt.
+
+I then requested application of the safe fixes and formatter and manual cleanup
+of remaining Ruff findings. Codex replaced wildcard imports, made adjacent-slab
+zip behavior explicit, simplified a lambda and plotting dictionary construction,
+and corrected material-dictionary annotations. All 17 Python files passed Ruff
+checks and formatting, and six existing tests passed. A full run's numeric
+histories, timesteps, and event metadata matched the pre-cleanup working tree
+exactly. Files changed were \path{python/rill/datatypes.py},
+\path{python/rill/leapfrog.py}, \path{python/rill/material_library.py},
+\path{python/rill/mesh.py}, \path{python/rill/plotter.py},
+\path{python/tests/test_leapfrog.py},
+\path{python/tests/verification/arrival_time.py}, the local
+\path{AI_USAGE.md}, and this declaration. No new scientific analysis or tests
+were added. The report PDF was not rebuilt.
+
 \placeholder{Review this declaration against your actual use before submission.
 Record any later assistance, its tool, request, and files touched, and update the
 authorship statement to reflect the completed work.}
