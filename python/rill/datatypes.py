@@ -70,7 +70,13 @@ class Slab:                 # Dataclass to hold slab objects
 class SolverSetup:          # Dataclass to hold solver settings
     t_start: float          # Simulation start time [us]
     t_end: float            # Simulation end time [us]
-    dx: float               # Initial cell width [mm]
+    resolution: float       # Grid resolution [zones per mm]
+    dx: float
+    def __init__(self, t_start: float, t_end: float, resolution: float):
+        self.t_start = t_start
+        self.t_end = t_end
+        self.resolution = resolution
+        self.dx = 1/resolution
 
 
 def empty_like(template: "GridFaces" or "GridCenters"):

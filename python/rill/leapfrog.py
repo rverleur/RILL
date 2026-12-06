@@ -23,9 +23,14 @@ class Leapfrog:
         self.update_timestep()
 
     def simulate(self):
+        print("Simulating...")
+        i = 0
         while self.t<self.t_end:
+            if i%100==0:
+                print("\tt = {} us".format(self.t))
             self.half_step()
             self.full_step()
+            i+=1
 
     def update_timestep(self):
         dx = (self.faces[1:,-1].position-self.faces[:-1,-1].position)
@@ -84,7 +89,7 @@ class Leapfrog:
                                     1/8*((u_old_left+u_old_right)**2-(u_left+u_right)**2))
         # pressure update from material EOS
         new_centers.pressure[1:-1], U_s , u_p = new_centers[1:-1].state()
-        tensile = new_centers.pressure<0
+        tensile = new_centers.pressure<-1e-10
         if max(tensile) != 0 and self.tensile_time is None:
             self.tensile_time = self.t
             self.tensile_index = np.argmax(tensile)

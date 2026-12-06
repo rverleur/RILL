@@ -4,13 +4,13 @@ schema_version = 1
 
 [solver_setup]          # Metadata for solver configuration. e.g. timesteps, cell size, etc.
 t_start = 0.00          # simulation start [us]
-t_end = 100           # simulation end [us]
-dx = 0.01               # initial cell width [mm]
+t_end = 5               # simulation end [us]
+resolution = 35         # cell size [zones per mm]
 
 [[bodies]]              # Define bodies with shared velocity and tight initial grouping
 name = "flyer_1"            # Body name
 left_edge = -7.0  # mm      # Body left edge [mm]
-velocity = 1.0    # km/s    # Body shared velocity [km/s]
+velocity = 2.0    # km/s    # Body shared velocity [km/s]
 
 [[bodies.slabs]]        # Define slabs belonging to body (left to right)
 name = "backer"             # unique user-readable name

@@ -285,3 +285,87 @@ No Python code, solver, or tests were run, and no implementation was changed.
 
 Only `AI_USAGE.md` and `latex/sections/07_reproducibility.tex` were changed.
 The report PDF was not rebuilt.
+
+## December 5, 2026: Runner and plotter imports only
+
+Tool: **Codex**, with read-only AI subagent review of imports and dependencies.
+The author requested import-only initialization of a future runner for
+`data/inputs/input_deck.toml` and `data/inputs/material_library.json`, and a
+`rill.plotter` module for future project plots. Codex added `Path`, `Leapfrog`,
+and the existing input/material loader imports to the already empty
+`python/run.py`. It created `python/rill/plotter.py` with `Path`, NumPy, and
+Matplotlib imports. No simulation calls, plotting functions, configuration,
+numerical equations, or tests were added. The files and existing import targets
+were inspected without executing Python or running the simulation.
+
+Files changed: `python/run.py`, `python/rill/plotter.py`, `AI_USAGE.md`, and
+`latex/sections/07_reproducibility.tex`. The report PDF was not rebuilt.
+
+## December 5, 2026: Simulation plotting and runner connection
+
+Tool: **Codex**, with read-only AI subagent review of plotting requirements,
+time indexing, moving-grid geometry, and the implementation. The author
+explicitly requested plotting code allowed by the assignment, connected to
+the author's completed integrator, with RILL on every plot, labeled units,
+5 by 3.5 inch figures at 500 dpi, display through `plt.show()`, and no execution
+of the simulation or plotting code.
+
+Codex implemented PDV and velocity-tracer figures, a pressure time-position
+map using the moving mesh, and selectable full-field snapshots. It included
+first-tension markers and a helper for comparing already-completed runs,
+without creating additional runs, analytical predictions, detonation results,
+or a verification suite. Plotting time axes account for the duplicated startup
+timestep, unused next timestep, and staggered velocities. Pressure-map time
+sampling is configurable and does not change stored simulation data. Codex
+connected the plotter in `python/run.py` and placed the run/settings inside an
+IDE-friendly main guard. No numerical solver implementation was changed.
+
+Source was parsed for syntax without importing or executing either target
+module, and reviewed statically. No simulation, plot rendering, or tests were
+run. No figures were saved or visually inspected. Files changed:
+`python/rill/plotter.py`, `python/run.py`, `AI_USAGE.md`, and
+`latex/sections/07_reproducibility.tex`. The report PDF was not rebuilt.
+
+## December 5, 2026: Plot appearance adjustments
+
+Tool: **Codex**, with read-only AI subagent review of plot styling. The author
+requested grid-free figures, explicitly blended opaque colors, shading behind
+lines, sensible legend ordering, square white opaque legends with black borders,
+and tight layout before display. Codex updated the plotting helpers accordingly,
+including outlined light pressure-map lines for readable legend samples and
+separate ordering of data and tension entries. Every figure builder now calls
+`fig.tight_layout()` after adding its legend.
+
+The plotting source was syntax-parsed and reviewed statically without importing
+or executing it. No simulation, plot rendering, or tests were run. Files changed:
+`python/rill/plotter.py`, `AI_USAGE.md`, and
+`latex/sections/07_reproducibility.tex`. The report PDF was not rebuilt.
+
+## December 5, 2026: Velocity time-position heatmap
+
+Tool: **Codex**, with read-only AI subagent review. The author requested an
+additional heatmap colored by velocity, generated immediately after pressure.
+Codex added `plot_velocity_map` and its call in `plot_project`. It displays stored
+face velocities at their half-step times and midpoint face positions, in spatial
+display bins bounded by neighboring face midpoints and the free surfaces. The
+color scale retains negative velocities. Pressure and velocity maps share their
+colorbar, interface, tension-marker, legend, and layout formatting.
+
+Source was syntax-parsed and reviewed statically without executing the plotter
+or simulation. No plots were rendered or saved, and no tests were run. Files
+changed: `python/rill/plotter.py`, `AI_USAGE.md`, and
+`latex/sections/07_reproducibility.tex`. The report PDF was not rebuilt.
+
+## December 5, 2026: Matching heatmap presentation
+
+Tool: **Codex**, with read-only AI subagent review. The author requested matching
+pressure/velocity colors and axis limits, distinct interface lines, lower-right
+heatmap legends with black fill and white borders/text, and a lower-right
+velocity-tracer legend. Codex shared the magma colormap, full stored-domain limits,
+and fixed map/colorbar bounds after tight layout. Interface dash patterns match
+between maps. The velocity map retains its half-step data extent within the full
+time-axis limits. The tracer legend retains its existing white styling.
+
+Source was syntax-parsed and reviewed statically. No simulation, plot rendering,
+or tests were run. Files changed: `python/rill/plotter.py`, `AI_USAGE.md`, and
+`latex/sections/07_reproducibility.tex`. The report PDF was not rebuilt.

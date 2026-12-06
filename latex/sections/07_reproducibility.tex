@@ -142,6 +142,57 @@ stored array contents. As requested, no Python code, solver, or tests were run.
 Only \path{AI_USAGE.md} and this declaration were edited; no implementation was
 changed, and the report PDF was not rebuilt.
 
+I later requested imports only for a future simulation runner and a plotting
+module. Codex populated the empty \path{python/run.py} with path, integrator,
+and loader imports, and created \path{python/rill/plotter.py} with path, NumPy,
+and Matplotlib imports. Read-only AI subagent assistance reviewed the imports.
+No simulation calls, plotting functions, configuration, numerical equations,
+or tests were added, and no Python code was executed. Files changed were those
+two Python files, \path{AI_USAGE.md}, and this declaration. The report PDF was
+not rebuilt.
+
+I subsequently asked Codex to implement simulation plotting and connect it to
+my runner. It wrote PDV and velocity-tracer plots, a pressure time-position map
+on the moving mesh, selectable field snapshots, first-tension markers, and a
+comparison helper for already-completed runs. Figures use RILL headers, labeled
+units, a 5 by 3.5 inch size, 500 dpi, and display without saving. It accounted
+for stored timestep conventions and staggered velocities, added plotting
+settings, and put the runner inside a main guard. Read-only AI subagents
+reviewed requirements and implementation. Source was syntax-parsed and reviewed
+statically; as requested, no simulation, plotting code, or tests were executed,
+and no figures were rendered or saved. No numerical solver code, analytical
+predictions, detonation results, or verification suite was supplied. Files
+changed were \path{python/rill/plotter.py}, \path{python/run.py},
+\path{AI_USAGE.md}, and this declaration. The report PDF was not rebuilt.
+
+I later asked Codex to adjust plot appearance. With read-only AI subagent review,
+it removed background grids, replaced translucent shading with explicitly
+blended opaque RGB, ordered shading below lines and data entries before tension
+entries in legends, and applied square white opaque legends with black borders.
+Light pressure-map lines received black outlines for readable legend samples.
+Each figure builder now calls \texttt{tight\_layout} before display. The plotting
+source was syntax-parsed and reviewed statically; no simulation, plotting code,
+or tests were executed. Files changed were \path{python/rill/plotter.py},
+\path{AI_USAGE.md}, and this declaration. The report PDF was not rebuilt.
+
+I then requested a velocity time-position heatmap immediately after the pressure
+map. Codex added the plot using stored face velocities, half-step sample times,
+and midpoint face positions, with display bins bounded by neighboring face
+midpoints and the free surfaces. It retained negative velocities in the color
+scale and shared the existing heatmap labels, overlays, and formatting. Read-only
+AI subagent review and syntax parsing were used; no simulation, plot rendering,
+or tests were run. Files changed were \path{python/rill/plotter.py},
+\path{AI_USAGE.md}, and this declaration. The report PDF was not rebuilt.
+
+I subsequently requested matching heatmap colors, axis limits, and panel sizes,
+distinct interface lines, black heatmap legends with white borders and text in
+the lower right, and a lower-right velocity-tracer legend. Codex applied the
+shared magma colormap, full stored-domain limits, common panel/colorbar bounds
+after tight layout, and distinct interface dash patterns. Read-only AI subagent
+review and syntax parsing were used; no simulation, plot rendering, or tests
+were run. Files changed were \path{python/rill/plotter.py}, \path{AI_USAGE.md},
+and this declaration. The report PDF was not rebuilt.
+
 \placeholder{Review this declaration against your actual use before submission.
 Record any later assistance, its tool, request, and files touched, and update the
 authorship statement to reflect the completed work.}
