@@ -13,11 +13,11 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 
-# Rust compilation products.
-target/
-
 # All LaTeX compilation products stay in the root build directory.
 /build/*
 !/build/.gitkeep
 
-# Inputs, simulation outputs, and report figures/tables are intentionally tracked.
+# Generated outputs and local AI guidance; inputs remain tracked.
+/outputs/
+/AGENTS.md
+/AI_USAGE.md

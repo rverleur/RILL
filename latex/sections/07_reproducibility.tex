@@ -317,6 +317,27 @@ declaration. The custom palette JSON from the preceding change was removed;
 existing run outputs and the material library were left intact.
 The report PDF was not rebuilt.
 
+I then requested performance profiling, initially without edits, followed by
+implementation of selected storage and vectorization improvements. Codex and
+its subagents replaced repeated history concatenation with growing, contiguous
+time-column buffers owned by the existing dataclasses. Mass and parent metadata
+are stored once. Material calculations use arrays grouped by slab, the pressure
+derivative is reused, and tensile detection uses a NumPy reduction. All completed
+states, float64 arithmetic, the numerical equations, and early-stop rollback
+were retained.
+
+A fresh baseline and optimized run retained the same 2,840 steps. Solver-only
+time decreased from 31.648 to 0.521 seconds, with a separate function profile
+also collected. Retained field arrays decreased from 205.2 to 143.7 MiB. Full
+histories were compared: the largest pressure difference was approximately
+\(4.83\times10^{-9}\) GPa, and tension/termination cell identities were unchanged.
+Six existing tests passed. Temporary refactoring checks covered storage growth,
+aliasing, trimming, completion and rollback, CSV records, and all ten plots.
+No new permanent scientific verification suite was added. Files changed were
+\path{python/rill/datatypes.py}, \path{python/rill/leapfrog.py},
+\path{python/README.md}, \path{AI_USAGE.md}, and this declaration.
+The report PDF was not rebuilt.
+
 \placeholder{Review this declaration against your actual use before submission.
 Record any later assistance, its tool, request, and files touched, and update the
 authorship statement to reflect the completed work.}

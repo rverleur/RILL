@@ -73,6 +73,16 @@ cycle. Sampling selects the first completed state at or after each requested
 time and includes the initial and final retained states. It does not change
 integration timesteps or reduce the integrator's stored history.
 
+Dynamic history arrays grow from 1,024 time columns by doubling their capacity
+when needed and are trimmed at completion. Only used columns are exposed, and
+each time column is contiguous in memory. Cell mass and face/center parent maps
+are stored once as `(rows, 1)` arrays; slicing a grid in time retains those static
+fields. Material calculations operate on each slab's cell arrays. The solver
+continues to use float64 and retain every completed timestep.
+`concat(new)` now appends in place and returns the grid, so the existing
+`self.faces = self.faces.concat(new_faces)` form still works. `copy()` keeps
+independent array contents, while grid slicing returns views of dynamic fields.
+
 The default deck uses `plot_dt = tracer_dt = 0.005` us. Static field figures
 select four times across the requested interval, plus the final retained state
 after an early stop or cycle cutoff; unavailable later requests are omitted.
@@ -112,7 +122,7 @@ python/
 ```
 
 Use repository-level `data/inputs/` for material libraries and problem files,
-and `outputs/` for generated simulation data and manually saved figures.
+and `outputs/` for generated simulation data and manually saved figures (ignored by Git).
 Keep small test inputs in `tests/fixtures/` separate from production inputs.
 
 ## Environment
