@@ -9,7 +9,9 @@ analysis remains required.
 
 The Python prototype now runs the input-deck case and displays its figures,
 prints a run summary, and exports separately controlled tracer histories and
-field snapshots. See [the Python run instructions](python/README.md) for IDE
+field snapshots. Schema 2 TOML controls the serial AV coefficients, one global
+resolution, the body/slab stack, tracer locations, and output cadence.
+See [the Python run instructions](python/README.md) for IDE
 setup, settings, output files, and the remaining separate report deliverables.
 
 ## Layout

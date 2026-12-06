@@ -8,6 +8,7 @@ from rill.problem_config import *
 class Leapfrog:
     def __init__(self, materials: dict[Material], setup: SolverSetup, slabs: list[Slab]):
         self.materials = materials
+        self.setup = setup
         self.t_start = setup.t_start
         self.t_end = setup.t_end
         self.dx = setup.dx
@@ -16,6 +17,7 @@ class Leapfrog:
         self.tensile_time = None
         self.tensile_index = None
         self.early_stop = None
+        self.cycle_limit_reached = False
         self.slabs = slabs
         self.mesh = Mesh(slabs, setup)
         self.faces = self.mesh.faces
@@ -25,8 +27,8 @@ class Leapfrog:
 
     def simulate(self):
         print("Simulating...")
-        i = 0
-        while self.t<self.t_end and self.early_stop is None:
+        i = self.faces.position.shape[1] - 1
+        while self.t<self.t_end and self.early_stop is None and i<self.setup.cycle_max:
             if i%100==0:
                 print("\tt = {} us".format(self.t))
             previous_time = self.t
@@ -62,13 +64,16 @@ class Leapfrog:
                       f"requested end: {self.t_end:g} us. Plotting retained data only.")
                 break
             i+=1
+        self.cycle_limit_reached = bool(i >= self.setup.cycle_max and self.t < self.t_end)
+        if self.cycle_limit_reached:
+            print(f"Stopped at cycle limit {self.setup.cycle_max}, t = {self.t:.9g} us.")
 
     def update_timestep(self):
         dx = (self.faces[1:,-1].position-self.faces[:-1,-1].position)
         u = 1/2*np.abs(self.faces[:-1,-1].velocity+self.faces[1:,-1].velocity)
         c = self.centers[1:-1,-1].sound_speed
         t_k = dx/(u+c)
-        dt = 0.6*np.min(t_k)
+        dt = self.setup.CFL*np.min(t_k)
         dt = min(dt, self.t_end-self.t)
         self.dt.append(dt)
 
@@ -131,8 +136,8 @@ class Leapfrog:
         # AV update
         du_k = u_left - u_right
         drho = new_centers.density[1:-1] - old_centers.density[1:-1]
-        B_L = 0.1
-        B_Q = 2
+        B_L = self.setup.BL
+        B_Q = self.setup.BQ
         new_centers.viscosity[1:-1] = np.where((du_k>0) & (drho>0),
                                                B_L*new_centers.density[1:-1]*new_centers.sound_speed[1:-1]*np.abs(du_k)+
                                                B_Q*new_centers.density[1:-1]*du_k**2,

@@ -8,35 +8,10 @@ class Mesh:
         self.t_start = setup.t_start
         self.t_end = setup.t_end
         self.slabs = slabs
-        self.check_slab_edges()
         self.left_boundary = self.slabs[0].left_edge
         self.right_boundary = self.slabs[-1].right_edge()
         self.build_faces()
         self.build_centers()
-
-    def check_slab_edges(self):
-        origin = self.slabs[0].left_edge
-        tolerance = 1e-9  # Tolerance
-
-        for slab in self.slabs:
-            left_index = (slab.left_edge - origin) / self.dx
-            cell_count = slab.thickness / self.dx
-
-            if not math.isclose(
-                    left_index, round(left_index),
-                    rel_tol=0.0, abs_tol=tolerance
-            ):
-                raise ValueError(
-                    f"Slab {slab.name!r} left edge does not align with the grid."
-                )
-
-            if not math.isclose(
-                    cell_count, round(cell_count),
-                    rel_tol=0.0, abs_tol=tolerance
-            ):
-                raise ValueError(
-                    f"Slab {slab.name!r} thickness is not a whole number of cells."
-                )
 
     def build_faces(self):
         num = round((self.right_boundary - self.left_boundary)/self.dx) + 1
