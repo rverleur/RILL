@@ -166,3 +166,32 @@ python -m pytest
 Use `deactivate` when finished. Without activation, use
 `../.venv/bin/python -m pytest`. The repository-root `.venv/` is excluded from
 Git; the dependency files are committed instead.
+
+## Formatting and linting
+
+Ruff settings live in `python/pyproject.toml`: Python 3.14, a 100-character
+formatting target, four-space indentation, double quotes, and LF line endings.
+Lint rules cover unused imports/variables, import ordering, common bugs,
+unnecessary constructs, modern Python syntax, NumPy issues, and unused `noqa`
+comments. Formatting does not sort imports; the lint fixer handles that.
+
+From the repository root, check without changing files:
+
+```sh
+.venv/bin/python -m ruff check python
+.venv/bin/python -m ruff format --check python
+```
+
+To apply available safe lint fixes and then format:
+
+```sh
+.venv/bin/python -m ruff check --fix python
+.venv/bin/python -m ruff format python
+```
+
+Review the diff and remaining diagnostics after fixing. Ruff does not detect all
+unused functions or validate the numerical method; continue using the tests.
+For IDE integration, point the Ruff plugin at `RILL/.venv/bin/ruff`; it discovers
+the configuration for files under `python/` automatically. Install Ruff into an
+existing environment with `.venv/bin/python -m pip install ruff`, or recreate the
+environment using the requirements files above.

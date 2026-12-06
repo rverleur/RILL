@@ -1,7 +1,7 @@
 import pytest
 
-from rill.problem_config import load_input_deck
 from rill.material_library import load_material_library
+from rill.problem_config import load_input_deck
 
 
 def test_problem_config():
@@ -32,4 +32,3 @@ def test_problem_config():
     assert SLABS[3].left_edge == pytest.approx(10.0)
     assert SLABS[3].thickness == pytest.approx(10.0)
     assert SLABS[3].velocity == pytest.approx(0.0)
-

@@ -10,7 +10,8 @@ PyYAML
 h5py
 tqdm
 
-# Testing and IDE/notebook support.
+# Testing, formatting, and IDE/notebook support.
 pytest
 pytest-cov
+ruff
 ipykernel

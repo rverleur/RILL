@@ -1,5 +1,6 @@
-import numpy as np
 from dataclasses import dataclass, field, fields
+
+import numpy as np
 
 
 class InvalidSoundSpeedError(FloatingPointError):
@@ -9,69 +10,70 @@ class InvalidSoundSpeedError(FloatingPointError):
         self.material = material
         self.sound_speed_squared = float(sound_speed_squared)
         self.cell_index = None  # Filled by the GridCenters wrapper.
-        self.reason = ("negative sound-speed squared" if sound_speed_squared < 0
-                       else "nonfinite sound-speed squared")
-        super().__init__(f"{self.reason}: {self.sound_speed_squared:g} (km/s)^2 "
-                         f"in {material}")
+        self.reason = (
+            "negative sound-speed squared"
+            if sound_speed_squared < 0
+            else "nonfinite sound-speed squared"
+        )
+        super().__init__(f"{self.reason}: {self.sound_speed_squared:g} (km/s)^2 in {material}")
 
 
 @dataclass
-class Material:     # Dataclass to hold material properties and state equations
-    name: str       # Material name
-    rho_0: float    # [g/cm^3]
-    c_0: float      # [km/s]
-    s_1: float      # [-]
-    s_2: float      # [-]
+class Material:  # Dataclass to hold material properties and state equations
+    name: str  # Material name
+    rho_0: float  # [g/cm^3]
+    c_0: float  # [km/s]
+    s_1: float  # [-]
+    s_2: float  # [-]
     gamma_0: float  # [-]
-    def __init__(self,
-                 name: str,
-                 rho_0: float,
-                 c_0: float,
-                 s_1: float,
-                 s_2: float,
-                 gamma_0: float):
+
+    def __init__(self, name: str, rho_0: float, c_0: float, s_1: float, s_2: float, gamma_0: float):
         self.name = name
         self.rho_0 = rho_0
         self.c_0 = c_0
         self.s_1 = s_1
         self.s_2 = s_2
         self.gamma_0 = gamma_0
-        self.v_0 = 1/self.rho_0 if self.rho_0 > 0 else None
+        self.v_0 = 1 / self.rho_0 if self.rho_0 > 0 else None
 
-    def u_s(self, u_p): # Empirical Hugoniot
-        return self.c_0+self.s_1*u_p+self.s_2/self.c_0*u_p**2
+    def u_s(self, u_p):  # Empirical Hugoniot
+        return self.c_0 + self.s_1 * u_p + self.s_2 / self.c_0 * u_p**2
 
     def state(self, v, e):  # Mie-Gruneisen EOS
         if np.ndim(v) == 0 and np.ndim(e) == 0 and v == self.v_0:
             return self.rho_0 * self.gamma_0 * e, self.c_0, 0.0
         v, e = np.broadcast_arrays(v, e)
-        eta = 1-v/self.v_0
-        discriminant = (1-self.s_1*eta)**2-4*self.s_2*eta**2
-        U_s = 2*self.c_0/(1-self.s_1*eta+np.sqrt(discriminant))
-        u_p = eta*U_s
-        p_h = self.rho_0*U_s*u_p
-        e_h = 1/2*u_p**2
-        p = p_h+self.rho_0*self.gamma_0*(e - e_h)
-        
+        eta = 1 - v / self.v_0
+        discriminant = (1 - self.s_1 * eta) ** 2 - 4 * self.s_2 * eta**2
+        U_s = 2 * self.c_0 / (1 - self.s_1 * eta + np.sqrt(discriminant))
+        u_p = eta * U_s
+        p_h = self.rho_0 * U_s * u_p
+        e_h = 1 / 2 * u_p**2
+        p = p_h + self.rho_0 * self.gamma_0 * (e - e_h)
+
         return p, U_s, u_p
 
     def dph(self, v, U_s):
-        eta = 1-v/self.v_0
-        return (-U_s**2/self.v_0**2)*(1+self.s_1*eta+2*self.s_2/self.c_0*eta**2*U_s)/(1-self.s_1*eta-2*self.s_2/self.c_0*eta**2*U_s)
+        eta = 1 - v / self.v_0
+        return (
+            (-(U_s**2) / self.v_0**2)
+            * (1 + self.s_1 * eta + 2 * self.s_2 / self.c_0 * eta**2 * U_s)
+            / (1 - self.s_1 * eta - 2 * self.s_2 / self.c_0 * eta**2 * U_s)
+        )
 
     def ph(self, v, U_s):
-        eta = 1-v/self.v_0
-        return eta*U_s**2/self.v_0
+        eta = 1 - v / self.v_0
+        return eta * U_s**2 / self.v_0
 
     def deh(self, v, U_s):
-        return 1/2*((self.v_0-v)*self.dph(v, U_s)-self.ph(v, U_s))
+        return 1 / 2 * ((self.v_0 - v) * self.dph(v, U_s) - self.ph(v, U_s))
 
     def sound_speed(self, v, U_s, P):
         v, U_s, P = np.broadcast_arrays(v, U_s, P)
         dph = self.dph(v, U_s)
-        deh = 1/2*((self.v_0-v)*dph-self.ph(v, U_s))
-        radicand = self.rho_0*self.gamma_0*(P+deh)-dph
-        c_squared = v*v*radicand
+        deh = 1 / 2 * ((self.v_0 - v) * dph - self.ph(v, U_s))
+        radicand = self.rho_0 * self.gamma_0 * (P + deh) - dph
+        c_squared = v * v * radicand
         invalid = np.flatnonzero((radicand < 0) | ~np.isfinite(c_squared))
         if invalid.size:
             first = int(invalid[0])
@@ -79,17 +81,18 @@ class Material:     # Dataclass to hold material properties and state equations
             if c_squared.ndim:
                 error.cell_index = np.unravel_index(first, c_squared.shape)[0]
             raise error
-        return v*np.sqrt(radicand)
+        return v * np.sqrt(radicand)
+
 
 @dataclass
-class Slab:                 # Dataclass to hold slab objects
-    name: str               # Slab name for easy identification
-    material: Material      # Material object to hold material properties
-    left_edge: float        # Position of left side of slab at t=0 [mm]
-    thickness: float        # Thickness of slab [mm]
-    velocity: float         # Slab velocity at t=0 [km/s]
+class Slab:  # Dataclass to hold slab objects
+    name: str  # Slab name for easy identification
+    material: Material  # Material object to hold material properties
+    left_edge: float  # Position of left side of slab at t=0 [mm]
+    thickness: float  # Thickness of slab [mm]
+    velocity: float  # Slab velocity at t=0 [km/s]
 
-    def right_edge(self):   # Get right edge position
+    def right_edge(self):  # Get right edge position
         return self.left_edge + self.thickness
 
     @staticmethod
@@ -97,18 +100,24 @@ class Slab:                 # Dataclass to hold slab objects
         if not isinstance(location, str):
             return float(location)
         location = location.strip().lower()
-        matches = lambda name, slab: name in (slab.name.lower(), slab.material.name.lower())
+
+        def matches(name, slab):
+            return name in (slab.name.lower(), slab.material.name.lower())
+
         if ":" in location:
             left, right = (name.strip() for name in location.split(":"))
-            found = [b.left_edge for a, b in zip(slabs[:-1], slabs[1:])
-                     if matches(left, a) and matches(right, b)]
+            found = [
+                b.left_edge
+                for a, b in zip(slabs[:-1], slabs[1:], strict=True)
+                if matches(left, a) and matches(right, b)
+            ]
         elif "@" in location:
             name, fraction = location.split("@")
             fraction = float(fraction)
             selected = [slab for slab in slabs if slab.name.lower() == name.strip()]
             if not selected:
                 selected = [slab for slab in slabs if slab.material.name.lower() == name.strip()]
-            found = [slab.left_edge + fraction*slab.thickness for slab in selected]
+            found = [slab.left_edge + fraction * slab.thickness for slab in selected]
         else:
             return float(location)
         return found[0]
@@ -129,9 +138,9 @@ class OutputSetup:
         times = np.asarray(times)
         if not len(times) or (dt == 0 and every == 0):
             return np.arange(len(times))
-        indices = [0, len(times)-1]
+        indices = [0, len(times) - 1]
         if dt > 0:
-            targets = times[0] + np.arange(1, int((times[-1]-times[0])/dt)+1)*dt
+            targets = times[0] + np.arange(1, int((times[-1] - times[0]) / dt) + 1) * dt
             indices.extend(np.searchsorted(times, targets).tolist())
         if every > 0:
             indices.extend(range(0, len(times), int(every)))
@@ -139,9 +148,9 @@ class OutputSetup:
 
 
 @dataclass
-class SolverSetup:          # Dataclass to hold solver settings
-    t_start: float = 0.0    # Simulation start time [us]
-    t_end: float = 5.0      # Simulation end time [us]
+class SolverSetup:  # Dataclass to hold solver settings
+    t_start: float = 0.0  # Simulation start time [us]
+    t_end: float = 5.0  # Simulation end time [us]
     resolution: float | None = None
     dx: float | None = None
     title: str = "RILL"
@@ -153,11 +162,11 @@ class SolverSetup:          # Dataclass to hold solver settings
 
     def __post_init__(self):
         if self.dx is not None:
-            self.resolution = 1/self.dx
-        self.dx = 1/self.resolution if self.resolution is not None else None
+            self.resolution = 1 / self.dx
+        self.dx = 1 / self.resolution if self.resolution is not None else None
 
 
-def empty_like(template: "GridFaces" or "GridCenters"):
+def empty_like(template: GridFaces or GridCenters):
     if isinstance(template, GridFaces):
         position = np.empty_like(template.position)
         velocity = np.empty_like(template.velocity)
@@ -171,9 +180,16 @@ def empty_like(template: "GridFaces" or "GridCenters"):
         viscosity = np.empty_like(template.viscosity)
         sound_speed = np.empty_like(template.sound_speed)
         parent = np.empty_like(template.parent)
-        return GridCenters(mass=mass, density=density, energy=energy,
-                           pressure=pressure, viscosity=viscosity,
-                           sound_speed=sound_speed, parent=parent)
+        return GridCenters(
+            mass=mass,
+            density=density,
+            energy=energy,
+            pressure=pressure,
+            viscosity=viscosity,
+            sound_speed=sound_speed,
+            parent=parent,
+        )
+
 
 class _GridHistory:
     _static = ("parent",)
@@ -209,9 +225,11 @@ class _GridHistory:
         if hasattr(self, "_material_groups") and isinstance(normalized_idx[0], slice):
             start, stop, step = normalized_idx[0].indices(len(self))
             if step == 1:
-                result._groups = [(max(lo, start)-start, min(hi, stop)-start, material)
-                                  for lo, hi, material in self._material_groups()
-                                  if lo < stop and hi > start]
+                result._groups = [
+                    (max(lo, start) - start, min(hi, stop) - start, material)
+                    for lo, hi, material in self._material_groups()
+                    if lo < stop and hi > start
+                ]
         return result
 
     def copy(self):
@@ -239,8 +257,8 @@ class _GridHistory:
                 buffers[name][:, :used] = values
             self._buffers = buffers
         for name in self._dynamic:
-            self._buffers[name][:, used:used+count] = getattr(new, name)
-            setattr(self, name, self._buffers[name][:, :used+count])
+            self._buffers[name][:, used : used + count] = getattr(new, name)
+            setattr(self, name, self._buffers[name][:, : used + count])
         return self
 
     def trim(self):
@@ -251,21 +269,21 @@ class _GridHistory:
 
 
 @dataclass
-class GridFaces(_GridHistory):           # Datatype for a grid face
-    position: np.ndarray[float]         # Position of face
-    velocity: np.ndarray[float]         # Velocity of face
+class GridFaces(_GridHistory):  # Datatype for a grid face
+    position: np.ndarray[float]  # Position of face
+    velocity: np.ndarray[float]  # Velocity of face
     parent: np.ndarray[Slab or None] or None
     _dynamic = ("position", "velocity")
 
 
 @dataclass
-class GridCenters(_GridHistory):         # Datatype for a grid cell center
-    mass: np.ndarray[float]             # cell mass (computed once)
-    density: np.ndarray[float]          # density [g/cm^3]
-    energy: np.ndarray[float]           # energy [MJ/kg]
-    pressure: np.ndarray[float]         # pressure [GPa]
-    viscosity: np.ndarray[float]        # viscosity [GPa]
-    sound_speed: np.ndarray[float]      # sound speed [km/s]
+class GridCenters(_GridHistory):  # Datatype for a grid cell center
+    mass: np.ndarray[float]  # cell mass (computed once)
+    density: np.ndarray[float]  # density [g/cm^3]
+    energy: np.ndarray[float]  # energy [MJ/kg]
+    pressure: np.ndarray[float]  # pressure [GPa]
+    viscosity: np.ndarray[float]  # viscosity [GPa]
+    sound_speed: np.ndarray[float]  # sound speed [km/s]
     parent: np.ndarray[Slab or None] or None
     _static = ("mass", "parent")
     _dynamic = ("density", "energy", "pressure", "viscosity", "sound_speed")
@@ -275,7 +293,7 @@ class GridCenters(_GridHistory):         # Datatype for a grid cell center
             self._groups = []
             parents = self.parent[:, 0]
             start = 0
-            for end in range(1, len(parents)+1):
+            for end in range(1, len(parents) + 1):
                 if end == len(parents) or parents[end] is not parents[start]:
                     material = parents[start].material if parents[start] is not None else None
                     self._groups.append((start, end, material))
@@ -288,7 +306,9 @@ class GridCenters(_GridHistory):         # Datatype for a grid cell center
         u_p = np.empty_like(self.density, dtype=float)
         for start, stop, material in self._material_groups():
             rows = slice(start, stop)
-            pressure[rows], U_s[rows], u_p[rows] = material.state(1/self.density[rows], self.energy[rows])
+            pressure[rows], U_s[rows], u_p[rows] = material.state(
+                1 / self.density[rows], self.energy[rows]
+            )
         return pressure, U_s, u_p
 
     def update_sound_speed(self, U_s):
@@ -296,7 +316,9 @@ class GridCenters(_GridHistory):         # Datatype for a grid cell center
         for start, stop, material in self._material_groups():
             rows = slice(start, stop)
             try:
-                sound_speed[rows] = material.sound_speed(1/self.density[rows], U_s[rows], self.pressure[rows])
+                sound_speed[rows] = material.sound_speed(
+                    1 / self.density[rows], U_s[rows], self.pressure[rows]
+                )
             except InvalidSoundSpeedError as error:
                 error.cell_index = start + int(error.cell_index)
                 raise
