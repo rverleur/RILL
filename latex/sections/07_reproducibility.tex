@@ -361,6 +361,24 @@ exactly. Files changed were \path{python/rill/datatypes.py},
 \path{AI_USAGE.md}, and this declaration. No new scientific analysis or tests
 were added. The report PDF was not rebuilt.
 
+I subsequently requested completion of the major tests, updated fixtures, and a
+separate Hugoniot consistency test for the actual materials used in the input
+deck. Codex and its subagents wrote the test expansion, including history
+storage and grouped material calculations, schema and tracer controls, mesh
+initialization, uniform translation, short impact histories, timestep and cycle
+limits, pressure flooring, and early-stop rollback. The separate EOS test forms
+Hugoniot states independently from the empirical shock-speed relation and checks
+scalar and array inputs for each production-deck material. This assistance
+includes new verification tests, beyond the earlier test scaffolding and
+refactoring assistance.
+
+All 43 test cases passed; Ruff lint and formatting checks also passed. The solver
+source was unchanged, and no full project simulation or report build was run.
+Files changed were the five main test modules, \path{python/tests/conftest.py},
+the schema 2 and legacy problem fixtures,
+\path{python/tests/verification/test_material_hugoniot.py},
+\path{python/README.md}, the local \path{AI_USAGE.md}, and this declaration.
+
 \placeholder{Review this declaration against your actual use before submission.
 Record any later assistance, its tool, request, and files touched, and update the
 authorship statement to reflect the completed work.}
