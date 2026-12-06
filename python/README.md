@@ -1,8 +1,53 @@
-# Python prototype scaffold
+# Python prototype
 
-The original scaffold contained empty Python source and test files. This layout reserves
-places for the components requested by the author; it supplies no implementation,
-input schema, material data, numerical formulas, verification case, or tolerance.
+## Run one flyer velocity
+
+In your IDE, select `RILL/.venv/bin/python` and run `python/run.py`. Paths are
+resolved relative to the script, so the IDE's working directory does not matter.
+The default case reads `data/inputs/input_deck.toml` and
+`data/inputs/material_library.json`: a 2 km/s flyer, 35 zones/mm, and requested
+termination at 5 microseconds. Change the input deck for another case; the runner
+does not launch a velocity sweep or mesh study.
+
+The script prints run and mesh information, first-tension and early-stop details,
+per-material compression ranges, and the requested versus available snapshot
+times. A negative sound-speed squared stops the current model early; outputs
+contain only complete retained states, and plots still show the requested time
+extent. Pressure output contains the stored pressure after the nonnegative floor.
+
+Ten figures display with `plt.show()`: PDV, velocity-time tracers, pressure-time
+tracers, pressure and velocity time-position maps, and snapshots of velocity,
+pressure, density, energy, and specific volume. Plots are not automatically saved;
+use the figure window to save the figures you need. Figures remain 5 inches wide
+at 500 dpi; height grows to accommodate an external legend.
+
+Edit these settings in the `if __name__ == "__main__":` block:
+
+- `tracer_locations`: named initial face positions in mm. The default follows
+  free surfaces and interfaces; pressure histories use the adjacent real cells.
+- `snapshot_times`: requested times in microseconds. The default uses four
+  evenly spaced requests and also includes the last retained state after an
+  early stop. Later unavailable requests are reported and omitted.
+- `snapshot_fields` and `max_heatmap_times`: displayed fields and heatmap-only
+  time sampling. They do not change simulation history or exported field values.
+- `save_histories` and `save_snapshots`: independent CSV output switches.
+- `history_stride`: stored columns between history samples; 1 retains every
+  step. Initial and final retained samples are always included.
+- `output_root`: parent of the unique per-run folder, normally `outputs/runs/`.
+
+The run folder's `histories.csv` contains named face histories and the cells on
+each side of an interface, with the PDV node included. `snapshots.csv` contains
+full-field face and cell records at selected completed state indices. Columns
+identify record type, index, material, initial position, units, and timestamps.
+Face velocity and its midpoint position use `velocity_time_us`; thermodynamic
+fields and mesh geometry use `state_time_us`. These are staggered, not simultaneous
+samples. Cell indices are one-based physical cell numbers; face indices start
+at zero. Ghost cells and the incomplete attempted step are excluded. Each run
+gets a new folder, so additional velocities or resolutions do not overwrite it.
+
+These numerical records support the report's comparisons. They do not choose
+shock plateaus or wave-arrival thresholds, complete the hand calculations and
+detonation analysis, or replace the separate velocity and mesh comparisons.
 
 ## Layout
 
@@ -12,7 +57,7 @@ python/
   requirements.txt                Direct scientific and development dependencies
   requirements-lock.txt           Exact installed dependency versions
   pyproject.toml                  Test discovery and local import settings
-  run.py                          Future IDE entry point
+  run.py                          IDE entry point, console summary, CSV exports
   rill/
     __init__.py                   Package marker
     datatypes.py                  Material shock properties and cell data types
@@ -20,37 +65,30 @@ python/
     problem_config.py             Problem-definition and solver-settings loading
     mesh.py                       Initialization of both Lagrangian meshes
     leapfrog.py                   Leapfrog integration using loaded settings
+    plotter.py                    Single-run figures and comparison plotting
   tests/
-    test_datatypes.py             Data-type test placeholder
-    test_material_library.py      Material-library loading test placeholder
-    test_problem_config.py        Problem/config loading test placeholder
-    test_mesh.py                  Mesh-initialization test placeholder
-    test_leapfrog.py              Integration test placeholder
+    test_datatypes.py             Student-written data-type tests
+    test_material_library.py      Student-written loading tests
+    test_problem_config.py        Student-written configuration tests
+    test_mesh.py                  Student-written mesh tests
+    test_leapfrog.py              Student-written integrator tests
     verification/
       test_explicit_solution.py   Explicit-solution comparison placeholder
     fixtures/
-      materials/                  Future small material-library inputs
-      problems/                   Future small problem-definition inputs
+      materials/                  Small material-library inputs
+      problems/                   Small problem-definition inputs
       reference/                  Future student-supplied reference data
 ```
 
-`problem_config.py` is reserved for slab positions, material selections, initial
-velocities, thicknesses, mesh resolution, time-step size, simulation time span,
-and other solver controls. `mesh.py` is reserved for initializing both meshes'
-positions, velocities, and thermodynamic state from that problem description.
-The representations and algorithms remain to be implemented by the author.
-
-Use the existing repository-level `data/inputs/` for actual material libraries
-and problem files, and `outputs/` for generated simulation data and figures.
+Use repository-level `data/inputs/` for material libraries and problem files,
+and `outputs/` for generated simulation data and manually saved figures.
 Keep small test inputs in `tests/fixtures/` separate from production inputs.
-The verification placeholder contains no selected benchmark or acceptance error.
 
 ## Environment
 
 The environment uses Python 3.14.6 on macOS ARM64 and lives at `RILL/.venv/`,
 one level above this directory. In your IDE, select `RILL/.venv/bin/python`
-as the interpreter and open `run.py`
-when an entry point has been implemented. Future user-editable run settings
+as the interpreter and open `run.py`. User-editable run settings
 belong in an `if __name__ == "__main__":` block rather than an argument parser.
 
 From this `python/` directory, recreate the environment with:

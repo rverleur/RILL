@@ -2,6 +2,20 @@ import numpy as np
 from scipy.optimize import fsolve
 from dataclasses import dataclass, fields
 
+
+class InvalidSoundSpeedError(FloatingPointError):
+    """An EOS state that cannot supply a finite, real sound speed."""
+
+    def __init__(self, material, sound_speed_squared):
+        self.material = material
+        self.sound_speed_squared = float(sound_speed_squared)
+        self.cell_index = None  # Filled by the GridCenters wrapper.
+        self.reason = ("negative sound-speed squared" if sound_speed_squared < 0
+                       else "nonfinite sound-speed squared")
+        super().__init__(f"{self.reason}: {self.sound_speed_squared:g} (km/s)^2 "
+                         f"in {material}")
+
+
 @dataclass
 class Material:     # Dataclass to hold material properties and state equations
     name: str       # Material name
@@ -31,10 +45,10 @@ class Material:     # Dataclass to hold material properties and state equations
     def state(self, v, e):  # Mie-Gruneisen EOS
         if v == self.v_0:
             return self.rho_0 * self.gamma_0 * e, self.c_0, 0.0
-        def func(x):
-            return [1-v/self.v_0 - x[0]/x[1],
-                    x[1] - self.u_s(x[0])]
-        [u_p, U_s] = fsolve(func, [0.5, 3.0])
+        eta = 1-v/self.v_0
+        discriminant = (1-self.s_1*eta)**2-4*self.s_2*eta**2
+        U_s = 2*self.c_0/(1-self.s_1*eta+np.sqrt(discriminant))
+        u_p = eta*U_s
         p_h = self.rho_0*U_s*u_p
         e_h = 1/2*u_p**2
         p = p_h+self.rho_0*self.gamma_0*(e - e_h)
@@ -53,7 +67,11 @@ class Material:     # Dataclass to hold material properties and state equations
         return 1/2*((self.v_0-v)*self.dph(v, U_s)-self.ph(v, U_s))
 
     def sound_speed(self, v, U_s, P):
-        return v*np.sqrt(self.rho_0*self.gamma_0*(P+self.deh(v, U_s))-self.dph(v, U_s))
+        radicand = self.rho_0*self.gamma_0*(P+self.deh(v, U_s))-self.dph(v, U_s)
+        c_squared = v*v*radicand
+        if radicand < 0 or not np.isfinite(c_squared):
+            raise InvalidSoundSpeedError(self.name, c_squared)
+        return v*np.sqrt(radicand)
 
 @dataclass
 class Slab:                 # Dataclass to hold slab objects
@@ -206,7 +224,12 @@ class GridCenters:           # Datatype for a grid cell center
         return evaluate(self.parent, self.density, self.energy)
 
     def update_sound_speed(self, U_s):
-        def cell_speed(parent, density, shock_speed, pressure):
-            return parent.material.sound_speed(1.0 / density, shock_speed, pressure)
+        def cell_speed(parent, density, shock_speed, pressure, cell_index):
+            try:
+                return parent.material.sound_speed(1.0 / density, shock_speed, pressure)
+            except InvalidSoundSpeedError as error:
+                error.cell_index = int(cell_index)
+                raise
         evaluate = np.vectorize(cell_speed, otypes=[float])
-        return evaluate(self.parent, self.density, U_s, self.pressure)
+        return evaluate(self.parent, self.density, U_s, self.pressure,
+                        np.indices(self.density.shape)[0])
