@@ -404,6 +404,35 @@ units were retained. All five cases were rerun and reproduced the same table
 values; Ruff checks passed. The comparison script, Python README, local
 \path{AI_USAGE.md}, and this declaration were updated.
 
+I then asked Codex to explain each existing test. With read-only AI subagent
+assistance, it inspected the tests, fixtures, and related implementation and
+explained their setup, assertions, parameterization, and scope, distinguishing
+automated tests from manual comparison and analysis scripts. Pytest collection
+confirmed 21 test functions expanding to 43 cases; no tests, simulations, or
+plotting scripts were executed. Only \path{AI_USAGE.md} and this declaration
+were edited. No implementation or test files were changed, and the report PDF
+was not rebuilt.
+
+I subsequently requested help fixing PyCharm's background analysis CPU and
+memory growth. Codex and read-only subagents inspected IDE diagnostics and the
+project's import and type relationships. Codex corrected array and union
+annotations and added explicit return types in \path{python/rill/datatypes.py}
+to limit repeated inference through existing expressions. No numerical logic
+or tests were changed. All ten existing datatype and mesh tests and Ruff checks
+passed; a syntax-tree comparison confirmed that executable statements were
+unchanged. A short live test with Power Save Mode disabled showed CPU and memory
+falling as analysis finished. The datatype file, local \path{AI_USAGE.md}, and
+this declaration were updated; the report PDF was not rebuilt.
+
+After I reported remaining CPU bursts while editing and switching files, Codex
+recorded a Java profile and inspected telemetry with read-only subagent help.
+It tested explicit \texttt{np.ndarray[Any, Any]} annotations in the datatype
+file to reduce NumPy alias expansion, at the cost of shape and dtype precision.
+All ten existing datatype and mesh tests and Ruff checks passed, and executable
+statements were unchanged. The subsequent short sample had smaller CPU peaks,
+but a matched editing test was still pending. The datatype file, local
+\path{AI_USAGE.md}, and this declaration were updated without rebuilding the PDF.
+
 \placeholder{Review this declaration against your actual use before submission.
 Record any later assistance, its tool, request, and files touched, and update the
 authorship statement to reflect the completed work.}
