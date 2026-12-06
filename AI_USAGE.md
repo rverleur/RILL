@@ -369,3 +369,132 @@ time-axis limits. The tracer legend retains its existing white styling.
 Source was syntax-parsed and reviewed statically. No simulation, plot rendering,
 or tests were run. Files changed: `python/rill/plotter.py`, `AI_USAGE.md`, and
 `latex/sections/07_reproducibility.tex`. The report PDF was not rebuilt.
+
+## December 5, 2026: Invalid sound-speed and timestep review
+
+Tool: **Codex**, with read-only AI subagent review. The author supplied warnings
+from the sound-speed square root and nonlinear root solver, followed by a plotting
+error rejecting invalid timesteps. Codex statically traced possible propagation
+of NaN through sound speed, timestep, and simulation time; reviewed the existing
+Hugoniot derivative; and explained the handout's explicit Hugoniot inversion as
+an alternative to the iterative solve. It distinguished root-finding failure
+from a negative sound-speed argument in an expanded EOS state, and noted the
+separate event-detection tolerance and pressure-floor conditions. Official SciPy
+and NumPy documentation was consulted. The first failing cell was not identified
+from runtime data, and no numerical fix was implemented or validated.
+
+Only `AI_USAGE.md` and `latex/sections/07_reproducibility.tex` were changed. No
+solver or plotting code, simulation, or tests were executed or modified, and
+the report PDF was not rebuilt.
+
+## December 5, 2026: Early stop and incomplete-history plotting
+
+Tool: **Codex**, with AI subagent implementation of plotting changes and read-only
+review of the stop/rollback logic. In intervening requests, the author asked for
+the handout's explicit Hugoniot root to replace `fsolve` in `Material.state`, with
+only that source file changed at the time. The author later authorized runtime
+diagnosis. A temporary diagnostic run identified the first invalid sound speed
+in PMMA cell 945 at 4.0751327146 microseconds. The reference BITWHIZ source was
+also inspected read-only to distinguish its expansion EOS from its spall logic.
+
+The author then explicitly requested an early stop on negative sound-speed
+squared, reporting the failure while still displaying incomplete plots to the
+requested end time. Codex added an exception before the invalid square root,
+cell-index context, stop metadata, and rollback of the incomplete timestep and
+its tensile flags. The runner distinguishes early termination from completion.
+Plotting retains the requested time axes, marks the early stop, leaves missing
+intervals blank, and labels unavailable snapshot requests. Initial-only histories
+are supported. No expansion EOS or sound-speed floor was introduced.
+
+The existing 2 km/s, 35-zone/mm input was run with floating-point exceptions
+enabled. It stopped at the reproduced failure and retained complete finite data
+through 4.0737986183 microseconds. All nine project figures were rendered with a
+noninteractive backend; pressure-map, PDV, and snapshot previews were visually
+inspected. Temporary checks covered history/timestep alignment, normal completion,
+first-step rollback, unavailable snapshots, and comparison plots. No permanent
+test files were added. Diagnostic snapshots and preview images were stored only
+under the system temporary directory; the plotting application still displays
+without saving figures.
+
+Files changed: `python/rill/datatypes.py`, `python/rill/leapfrog.py`,
+`python/rill/plotter.py`, `python/run.py`, `AI_USAGE.md`, and
+`latex/sections/07_reproducibility.tex`. The report PDF was not rebuilt.
+
+## December 5, 2026: Plot legend placement and event details
+
+Tool: **Codex**, with read-only AI subagent review. The author requested removal
+of no-data text while retaining cutoff lines, less obstructive legends, and
+rounded event times with cell numbers and materials. A follow-up specified that
+heatmap legends remain on the right. Codex centralized the event labels using
+two decimal places and one-based physical cell numbers, removed no-data text,
+and kept unavailable snapshots omitted. Heatmap legends use the upper-right
+blank interval when they fit, otherwise the lower right. Dense tracer and
+comparison legends sit below the axes; PDV and snapshot legends use automatic
+placement. The redundant tension-shading legend entry was removed, and the
+opaque background shading was retained as a fill collection.
+
+The previously saved early-stopped run was reused to render all nine figures
+noninteractively, check event labels and matched heatmap bounds, and inspect
+representative previews. Comparison labels, missing snapshots, and right-side
+heatmap placement were also checked. No simulation was rerun and no numerical
+code was changed. Preview images were saved only in the temporary directory;
+the plotting application still calls `plt.show()` without saving figures.
+Files changed: `python/rill/plotter.py`, `AI_USAGE.md`, and
+`latex/sections/07_reproducibility.tex`. The report PDF was not rebuilt.
+
+## December 5, 2026: Fixed active plot areas and dynamic figure height
+
+Tool: **Codex**, with read-only AI subagent review. The author requested slightly
+shorter, consistent active regions within separate line-plot and heatmap classes,
+figure-height growth for external legends, half-width heatmap colorbars on the
+right, white legends with black borders below heatmaps, and parenthesized cell
+materials. A follow-up required constant figure width for consistent LaTeX text
+scaling. Codex set all figures to 5 inches wide at 500 dpi, with 4.1-by-2.2-inch
+line panels and 3.2-by-2.3-inch heatmap panels. It measures legend height to grow
+the canvas without shrinking the panels. Line legends search for a clear inside
+position using curve, stair, marker, and text geometry, then move below when
+needed. Heatmap legends always sit below; colorbars are 0.0875 inches wide.
+Event labels now use forms such as `cell 1 (tantalum)`.
+
+The saved run was reused to render all nine project figures and a comparison.
+Temporary checks measured physical panel dimensions, constant figure width,
+colorbar dimensions and styling, event labels, and legend/curve intersections.
+A crowded synthetic line plot checked external placement and height growth.
+Representative previews were visually inspected. No simulation was rerun or
+numerical code modified. Previews remained in the temporary directory; normal
+plotting still displays without saving. Files changed: `python/rill/plotter.py`,
+`AI_USAGE.md`, and `latex/sections/07_reproducibility.tex`. The report PDF was not
+rebuilt.
+
+## December 5, 2026: Single-velocity report output audit and plumbing
+
+Tool: **Codex**, with AI subagent review of the handout and implementation of
+runner output plumbing. The author requested confirmation that one input-deck
+velocity produces the figures and numerical information needed for the report,
+and addition of missing output. Codex reviewed Sections 3, 6, 7, 8, 10, and 11
+of the project handout using PDF extraction and page inspection, along with
+the existing code and student-written report sections.
+
+The required single-run PDV, velocity histories, and pressure time-position map
+were already present. Codex added pressure histories for real cells beside named
+tracers, a console summary including compression ranges and event details, and
+separately controlled named-history and full-field-snapshot CSV output. Exports
+preserve distinct whole-state and staggered velocity times and coordinates,
+exclude ghosts and incomplete steps, and use unique per-run folders. Default
+snapshot requests also include the final retained early-stop state. Figures
+remain display-only. Current IDE instructions and output descriptions were
+added to the Python and repository READMEs. No automatic shock-plateau or
+arrival selection, new verification procedure, numerical update, or analytical
+report content was implemented. The separate hand calculations, detonation
+analysis, and multi-run comparisons remain the author's work.
+
+The actual runner entry point was exercised with the previous saved history
+substituted for integration and file output redirected to a temporary folder.
+All ten figures rendered; 36,933 history records and 7,564 snapshot records were
+checked against the retained arrays. Temporary checks also covered independent
+output switches, custom tracer/PDV inclusion, unavailable snapshot requests,
+initial-only histories, fixed plot dimensions, and legend bounds. Representative
+previews were visually inspected. No simulation was rerun, and no permanent
+test files were added. Files changed: `python/run.py`, `python/rill/plotter.py`,
+`python/README.md`, `README.md`, `AI_USAGE.md`, and
+`latex/sections/07_reproducibility.tex`. The report PDF was not rebuilt.

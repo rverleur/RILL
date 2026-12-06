@@ -193,6 +193,80 @@ review and syntax parsing were used; no simulation, plot rendering, or tests
 were run. Files changed were \path{python/rill/plotter.py}, \path{AI_USAGE.md},
 and this declaration. The report PDF was not rebuilt.
 
+I later supplied sound-speed and root-solver warnings followed by a plotting
+error for invalid timesteps. Codex reviewed the code statically with read-only
+AI subagent assistance and consulted official SciPy/NumPy documentation. It
+explained possible NaN propagation, the handout's explicit Hugoniot inversion,
+and the distinction between failed root finding and a negative sound-speed
+argument in an expanded state. It also noted that tensile-event tolerance and
+pressure clipping require separate conditions. No failing cell was identified
+from runtime data, and no numerical fix was implemented or validated. Only
+\path{AI_USAGE.md} and this declaration were changed; no solver, plotting code,
+simulation, or tests were executed or modified. The report PDF was not rebuilt.
+
+I subsequently requested replacement of the iterative Hugoniot solve by the
+handout's explicit root, and later authorized runtime diagnosis of the remaining
+sound-speed failure. Codex reproduced it in PMMA cell 945 at approximately
+4.075133 microseconds and inspected the public reference code's expansion and
+spall handling. I then explicitly requested an early stop with incomplete plots.
+Codex added the pre-square-root guard, cell/state reporting, rollback of the
+incomplete timestep, and distinct early-termination reporting. With AI subagent
+assistance, it updated plotting to preserve requested time limits, mark the stop,
+leave missing data blank, and identify unavailable snapshots. No expansion EOS
+or sound-speed floor was added.
+
+The existing input was run with floating-point exceptions enabled and retained
+complete finite data through approximately 4.073799 microseconds. All nine
+figures were rendered noninteractively, and representative previews were visually
+inspected. Temporary checks covered completion, first-step failure, rollback,
+history alignment, missing snapshots, and comparisons; no permanent test files
+were added. Temporary diagnostic data and previews were saved outside the
+repository. Files changed were \path{python/rill/datatypes.py},
+\path{python/rill/leapfrog.py}, \path{python/rill/plotter.py},
+\path{python/run.py}, \path{AI_USAGE.md}, and this declaration.
+The report PDF was not rebuilt.
+
+I then requested removal of no-data text, retention of cutoff lines, less
+obstructive legends, and event labels with rounded times, cell numbers, and
+materials. I specified that heatmap legends remain on the right. Codex, with
+read-only AI subagent review, updated the plotting labels and placements,
+removed the redundant tension-shading legend entry, and retained the shading
+and omission of unavailable snapshots. It reused the saved run to render all
+nine figures, inspect representative previews, and check comparison labels,
+missing snapshots, and matched heatmap bounds. No simulation was rerun or
+numerical code changed. Files changed were \path{python/rill/plotter.py},
+\path{AI_USAGE.md}, and this declaration. The report PDF was not rebuilt.
+
+I next requested consistent, slightly shorter active areas within separate
+heatmap and line-plot classes, dynamic height for external legends, thinner
+right-side colorbars, white heatmap legends below the axes, and parenthesized
+cell materials. I clarified that every figure must retain the same width for
+LaTeX insertion. Codex, with read-only AI subagent review, fixed figure width at
+5 inches and active regions at 4.1 by 2.2 inches for lines and 3.2 by 2.3 inches
+for heatmaps. It added geometry-based line-legend placement and measured canvas
+growth for external legends. It reused saved results to render all nine figures
+and a comparison, checked physical dimensions and overlap, and inspected
+representative previews. A synthetic crowded plot checked the external-legend
+fallback. No simulation was rerun or numerical code changed. Files changed were
+\path{python/rill/plotter.py}, \path{AI_USAGE.md}, and this declaration.
+The report PDF was not rebuilt.
+
+I subsequently requested a handout-based audit of the figures and numerical
+outputs produced for one flyer velocity. Codex, with AI subagent assistance,
+added adjacent-cell pressure histories, console run and compression summaries,
+and independently controlled history and full-field-snapshot CSV exports.
+The outputs distinguish staggered timestamps, omit ghosts and incomplete steps,
+and retain the final completed early-stop state among default snapshots. It
+updated the IDE run instructions. No numerical method, shock-state/arrival
+selection procedure, new scientific verification suite, or analytical report
+content was added. The runner was checked using previously saved history in
+place of integration; all ten figures rendered, and exported records were
+compared with the stored arrays. Temporary checks also covered output switches,
+partial histories, tracer selection, and figure dimensions. No simulation was
+rerun. Files changed were \path{python/run.py}, \path{python/rill/plotter.py},
+\path{python/README.md}, \path{README.md}, \path{AI_USAGE.md}, and this
+declaration. The report PDF was not rebuilt.
+
 \placeholder{Review this declaration against your actual use before submission.
 Record any later assistance, its tool, request, and files touched, and update the
 authorship statement to reflect the completed work.}

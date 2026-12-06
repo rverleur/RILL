@@ -7,23 +7,23 @@ Python prototype followed by a Rust reimplementation for learning. HVRB and
 reactive simulations are deferred. The assignment's separate, non-code detonation
 analysis remains required.
 
-This repository contains a file-organization and report-formatting scaffold,
-an empty Python module/test layout, and Python environment setup. No hydrocode
-implementation, numerical scheme, implemented verification suite, input data,
-or simulation results have been created.
+The Python prototype now runs the input-deck case and displays its figures,
+prints a run summary, and exports separately controlled tracer histories and
+field snapshots. See [the Python run instructions](python/README.md) for IDE
+setup, settings, output files, and the remaining separate report deliverables.
 
 ## Layout
 
 ```text
 RILL/
-  python/              Empty Python module/test layout and environment setup
+  python/              Python hydrocode, runner, plotting, and student tests
   rust/                Student-authored Rust reimplementation (currently empty)
   data/
-    inputs/            Future input decks
+    inputs/            Input deck and material library
     reference/         Future data with source attribution
   outputs/
-    runs/              Future simulation histories, snapshots, and run records
-    figures/           Future figures used in the report
+    runs/              Per-run CSV histories and snapshots
+    figures/           Manually saved figures used in the report
     tables/            Future tables used in the report
   latex/
     report.tex         Main report document and formatting
@@ -36,8 +36,7 @@ RILL/
   LICENSE              MIT license for original repository material
 ```
 
-Empty directories are retained with `.gitkeep` files. The Python directory has
-empty source/test placeholders and dependency files; see
+Empty directories are retained with `.gitkeep` files. See
 [python/README.md](python/README.md) for the layout and IDE/environment setup.
 The Rust directory remains empty. Inputs and report-supporting outputs are not
 ignored by Git. Keep the data and source attribution needed to reproduce the
@@ -54,8 +53,8 @@ latexmk -cd -pdf -interaction=nonstopmode -halt-on-error -outdir=../build latex/
 
 Open `build/report.pdf`. All compilation products are isolated in `build/` and
 are excluded from commits. The LaTeX source is tracked and recreates the PDF.
-Edit `latex/metadata.tex` to supply the author and report date. Replace the gray
-prompts with original work. The report has no completed scientific content.
+Edit `latex/metadata.tex` to supply the author and report date. Replace any
+remaining gray prompts with original work.
 
 Figures can be loaded from `outputs/figures/` or `latex/assets/`; exported LaTeX
 tables can be included from `outputs/tables/`. Add **RILL to the header of every
@@ -96,8 +95,8 @@ changes; the current record is in `AI_USAGE.md`.
 - Complete the Python implementation and all required analysis in the student's
   own work; the later Rust learning exercise does not replace the required case.
 - Supply setup/dependency details and exact instructions for one specified case,
-  including its inputs, termination time, and expected output locations. No run
-  command is available in this scaffold.
+  including its inputs, termination time, and expected output locations. The
+  current default case and IDE runner are documented in `python/README.md`.
 - Cite public sources for every model, method, and constant.
 - Submit the completed report as one PDF and the source as one archive or a public
   repository link, including `LICENSE`. Due: December 11, 2026, at 11:59 p.m.
