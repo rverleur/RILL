@@ -1,22 +1,137 @@
+\clearpage
 \reportsection{Inert Simulation Results}
-\placeholder{Report the assigned simulations at 35 zones/mm. Put RILL in the
-header of every submitted plot (assignment Sections 3, 8, and 11).}
-
 \reportsubsection{PDV Predictions for Five Flyer Velocities}
-\placeholder{Include your Material X/PMMA interface velocity traces for flyer
-velocities of 1.00, 1.25, 1.50, 1.75, and 2.00 km/s. Discuss the observed features
-using your own calculations and interpretation.}
+The PDV predictions for each of the five flyer velocites are shown in Figure~\ref{fig:pdv}, the initial jump times are well represented by the impedance match solution in Section~\ref{sec:3.2 Boundary-Boundary}, but subsequent jump times are not well predicted by the impedance match solution presented in Appendix~\ref{app:prediction}, because of the compounded error of several wave-boundary and wave-wave interactions.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.46\linewidth]{assets/pdv1p00.png}
+    \includegraphics[width=0.46\linewidth]{assets/pdv1p25.png}\\
+    \includegraphics[width=0.46\linewidth]{assets/pdv1p50.png}
+    \includegraphics[width=0.46\linewidth]{assets/pdv1p75.png}\\
+    \includegraphics[width=0.46\linewidth]{assets/pdv2p00.png}
+    \caption{PDV traces for each of 5 flyer velocities. Red shading indicates times after the first tensile cell was detected (the outermost tensile cell). The orange cutoff line shown in some plots indicates where the sound-speed in the final pmma cell became non-physical resulting in the simulation being cut short.}
+    \label{fig:pdv}
+\end{figure}
 
+\clearpage
 \reportsubsection{Velocity--Time Tracers}
-\placeholder{Present the required velocity--time histories, identify their
-initial tracer locations, and explain the features in your own words.}
+Explicit tracers were inserted into the runs at the pdv node, the impact node, the tantalum/aluminum interface, and the midpoints of the aluminum and material-x regions. The plots of these traces for each of the five flyer impacts are shown in Figure~\ref{fig:vt_tracers}. The plots appear qualitatively correct and reasonable with initial arrival times and velocities of the primary shocks well predicted by the impedance match solution worked in Section~\ref{sec:3.2 Boundary-Boundary}.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.43\linewidth]{assets/vt_tracers1p00.png}
+    \includegraphics[width=0.43\linewidth]{assets/vt_tracers1p25.png}\\
+    \includegraphics[width=0.43\linewidth]{assets/vt_tracers1p50.png}
+    \includegraphics[width=0.43\linewidth]{assets/vt_tracers1p75.png}\\
+    \includegraphics[width=0.43\linewidth]{assets/vt_tracers2p00.png}
+    \caption{Velocity-time plots for each of 5 flyer velocities at predefined tracers. Red shading indicates times after the first tensile cell was detected (the outermost tensile cell). The orange cutoff line shown in some plots indicates where the sound-speed in the final pmma cell became non-physical resulting in the simulation being cut short.}
+    \label{fig:vt_tracers}
+\end{figure}
 
+\clearpage
 \reportsubsection{Time--Position Diagrams and Pressure Heat Maps}
-\placeholder{Include your time--position diagrams with pressure heat maps.
-Label units and material interfaces and interpret the calculated wave behavior.}
+t-x diagrams for each flyer velocity were also generated, and are shown in Figure~\ref{fig:pt_heatmap}, with heatmaps representing the pressure at a particular position and time. Clearly visible are the initial $P_0 = 0$ condition, ann the primary shocks through each material. Also visible is the location where the primary shock reaches the leftmost boundary, becoming a rarefaction wave and corresponding to the first tension time. A similar feature sis visible for flyer velocities above 1.00 km/s along the right edge, corresponding to the rightmost boundary of the pmma window.
 
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.43\linewidth]{assets/pt_heatmap1p00.png}
+    \includegraphics[width=0.43\linewidth]{assets/pt_heatmap1p25.png}\\
+    \includegraphics[width=0.43\linewidth]{assets/pt_heatmap1p50.png}
+    \includegraphics[width=0.43\linewidth]{assets/pt_heatmap1p75.png}\\
+    \includegraphics[width=0.43\linewidth]{assets/pt_heatmap2p00.png}
+    \caption{t-x diagrams for each of 5 flyer impacts. Heatmap coloring is by pressure while dotted lines indicate material interfaces. Horizontal lines indicate the first tension time which occurs in the leftmost tantalum cell, and the early stop which occurs because of imaginary sound speed in the final pmma cell}
+    \label{fig:pt_heatmap}
+\end{figure}
+
+\FloatBarrier
 \reportsubsection{First Tension and Limits of Interpretation}
-\placeholder{Report the first tensile cell and occurrence time for each relevant
-run, document use of the required nonnegative-pressure floor, and mark the onset
-time on the PDV traces. Identify the interval beyond which results are no longer
-trustworthy under the assignment's stated limitation.}
+For each flyer velocity the first tensile cell corresponds to the leftmost tantalum cell that borders the void. The rarefaction wave that propagates into the material after the primary shock reflects off the interface is the cause of this tension. Table~\ref{tab:tension} shows the corresponding first tensile times.
+\begin{table}[H]
+    \centering
+    \caption{First tension cell data}
+    \begin{tabular}{ccccc}
+        \hline$u_{\mathrm{fly}}$ [km/s] & First Tensile Cell & Material & $x_0~\mathrm{[mm]}$ & First Tension Time $\mathrm{[\mu s]}$ \\\hline
+        1.00 & 1 & Tantalum & -6.9857 & 1.5904 \\
+        1.25 & 1 & Tantalum & -6.9857 & 1.5617 \\
+        1.50 & 1 & Tantalum & -6.9857 & 1.5327 \\
+        1.75 & 1 & Tantalum & -6.9857 & 1.5040 \\
+        2.00 & 1 & Tantalum & -6.9857 & 1.4770 \\\hline
+        
+    \end{tabular}
+    
+    \label{tab:tension}
+\end{table}
+For all but the slowest flyer velocities, the simulation is cut short because extreme expansion of the rightmost PMMA cell results in an imaginary sound speed. Table~\ref{tab:imagc} shows the times at which this occurs along with the attempted density in the failed state.
+\begin{table}[H]
+    \centering
+    \caption{Early stopping times and PMMA densities}
+    \begin{tabular}{cccccc}
+        \hline $u_{\mathrm{fly}}$ [km/s] & Failed Cell & Material & $x_0~\mathrm{[mm]}$ & Failure Time $\mathrm{[\mu s]}$ & Attempted Density [g/cm$^3$]\\\hline
+        1.00 & 945 & PMMA & 19.9857 & - & - \\
+        1.25 & 945 & PMMA & 19.9857 & 4.9973 & 0.462562 \\
+        1.50 & 945 & PMMA & 19.9857 & 4.6302 & 0.462134 \\
+        1.75 & 945 & PMMA & 19.9857 & 4.3277 & 0.463193 \\
+        2.00 & 945 & PMMA & 19.9857 & 4.0751 & 0.461096 \\\hline
+        
+    \end{tabular}
+    \label{tab:imagc}
+\end{table}
+A quick analysis of the equation for sound speed shows why this fails. Recall:
+\[
+\eta = 1=\frac{V}{V_0},\qquad V_0 = \frac{1}{\rho_0},\qquad \frac{d\eta}{dV} = -\rho_0
+\]
+For PMMA we have $s_2 = 0$ so $U_s = c_0+s_1u_p$ and $u_p = \eta U_s$ therefore
+\[
+U_s = \frac{c_0}{1-s_1\eta}, u_p = \frac{c_0\eta}{1-s_1\eta}
+\]
+The reference pressure and energy are then
+\[
+P_H = \rho_0U_su_p = \rho_0c_0^2\frac{\eta}{(1-s_1\eta)^2}
+\]
+\[
+e_H = \frac{1}{2}u_p^2 = \frac{c_0^2}{2}\frac{\eta^2}{1-s_1\eta}
+\]
+We differentiate these with respect to $V$ using the fact that $d/dV = -\rho_0d/d\eta$. For pressure we have
+\[
+\frac{dP_H}{dV} = -\rho_0^2c_0^2\frac{1+s_1\eta}{(1-s_1\eta)^3}
+\]
+For energy we have
+\[
+\frac{de_H}{dV} = -\rho_0c_0^2\frac{\eta}{(1-s_1\eta)^3}
+\]
+From before we have
+\[
+c=\frac{1}{\rho}
+\sqrt{\rho_0\Gamma_0\left[P+\frac{de_H}{dV}\right]
+-\frac{dP_H}{dV}}.
+\]
+We rearrange this into
+\[
+c^2 = \frac{\rho_0\Gamma_0}{\rho^2}\left[P+\frac{de_H}{dV}\right]-\frac{dP_H}{dV}
+\]
+Setting the pressure to zero as is done under tension in the code and substituting these derivatives gives the following
+\[
+c^2 = V^2\rho_0^2c_0^2\frac{-\Gamma_0\eta+(1+s_1\eta)}{(1-s_1\eta)^3}
+\]
+\[
+c^2 = V^2\rho_0^2c_0^2\frac{1+(s_1-\Gamma_0)\eta}{(1-s_1\eta)^3}
+\]
+Using $V\rho_0 = V/V_0 = 1-\eta$ we have
+\[
+c^2 = c_0^2(1-\eta)^2\frac{1+(s_1-\Gamma_0)\eta}{(1-s_1\eta)^3}
+\]
+During expansion $\eta<0$ so the sign changes on this expression exactly when
+\[
+1+(s_1-\Gamma_0)\eta = 0
+\]
+For PMMA this becomes
+\[
+1+0.64\left(1-\frac{\rho_0}{1.187}\right) = 0
+\]
+Solving for $\rho$ in this expression we have
+\[
+\rho = \frac{1.187}{1+\frac{1}{0.64}}
+\]
+\[
+\rho = 0.4632195~\mathrm{g/cm^3}
+\]
+Looking at Table~\ref{tab:imagc} we see that the failure happens exactly when the attempted density is lower than this value causing the sound speed to become imaginary.

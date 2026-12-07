@@ -172,31 +172,6 @@ class SolverSetup:  # Dataclass to hold solver settings
         self.dx = 1 / self.resolution if self.resolution is not None else None
 
 
-def empty_like(template: GridFaces | GridCenters) -> GridFaces | GridCenters:
-    if isinstance(template, GridFaces):
-        position = np.empty_like(template.position)
-        velocity = np.empty_like(template.velocity)
-        parent = np.empty_like(template.parent)
-        return GridFaces(position=position, velocity=velocity, parent=parent)
-    elif isinstance(template, GridCenters):
-        mass = np.empty_like(template.mass)
-        density = np.empty_like(template.density)
-        energy = np.empty_like(template.energy)
-        pressure = np.empty_like(template.pressure)
-        viscosity = np.empty_like(template.viscosity)
-        sound_speed = np.empty_like(template.sound_speed)
-        parent = np.empty_like(template.parent)
-        return GridCenters(
-            mass=mass,
-            density=density,
-            energy=energy,
-            pressure=pressure,
-            viscosity=viscosity,
-            sound_speed=sound_speed,
-            parent=parent,
-        )
-
-
 class _GridHistory:
     _static = ("parent",)
 

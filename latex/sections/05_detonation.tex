@@ -5,44 +5,44 @@ The detonation analysis follows standard Chapman-Jouguet (CJ), and Zel'dovich-vo
 \label{sec:5.1 CJ State}
 We write the calorically perfect, constant $\gamma$ EOS for the products accounting for heat release as
 \begin{equation}\label{eq:prod-eos}
-e = \frac{P\upsilon}{(\gamma-1)}-\lambda Q
+e = \frac{PV}{(\gamma-1)}-\lambda Q
 \end{equation}
 Where $\lambda$ is a reaction progress variable we set here to 1 to specify full reaction.\\
 The energy jump equation is:
 \begin{equation}\label{eq:e-jump}
-e-e_0 = \frac{1}{2}(P+P_0)(\upsilon_0-\upsilon)
+e-e_0 = \frac{1}{2}(P+P_0)(V_0-V)
 \end{equation}
 It is given that $P_0 = 0$, and $e_0 = 0$ so we can simplify the jump equation to
 \[
-e= \frac{1}{2}P(\upsilon_0-\upsilon)
+e= \frac{1}{2}P(V_0-V)
 \]
 Equating this to the products EOS (\ref{eq:prod-eos}) we have 
 \[
-\frac{P\upsilon}{(\gamma-1)}-Q = \frac{1}{2}P(\upsilon_0-\upsilon)
+\frac{PV}{(\gamma-1)}-Q = \frac{1}{2}P(V_0-V)
 \]
 Solving for $P$ we obtain the products hugoniot
 \begin{equation}
-    P = \frac{2(\gamma-1)Q}{\upsilon(\gamma+1) - \upsilon_0(\gamma-1)}
+    P = \frac{2(\gamma-1)Q}{V(\gamma+1) - V_0(\gamma-1)}
 \end{equation}
 The Rayleigh line is given by the equation
 \begin{equation}\label{eq:rayleigh}
-P = \rho_0^2D^2(\upsilon_0-\upsilon)
+P = \rho_0^2D^2(V_0-V)
 \end{equation}
 The Rayleigh line is tangent to the products hugoniot at the CJ point giving two simultaneous conditions:
 \[
- \rho_0^2D^2(\upsilon_0-\upsilon) = \frac{2(\gamma-1)Q}{\upsilon(\gamma+1) - \upsilon_0(\gamma-1)}\quad \mathrm{and}\quad \frac{\partial}{\partial\upsilon}\left(\rho_0^2D^2(\upsilon_0-\upsilon)\right) = \frac{\partial}{\partial v}\left(\frac{2(\gamma-1)Q}{\upsilon(\gamma+1) - \upsilon_0(\gamma-1)}\right)
+ \rho_0^2D^2(V_0-V) = \frac{2(\gamma-1)Q}{V(\gamma+1) - V_0(\gamma-1)}\quad \mathrm{and}\quad \frac{\partial}{\partial V}\left(\rho_0^2D^2(V_0-V)\right) = \frac{\partial}{\partial V}\left(\frac{2(\gamma-1)Q}{V(\gamma+1) - V_0(\gamma-1)}\right)
 \]
 Taking the partial derivatives the two conditions become:
 \[
- \rho_0^2D^2(\upsilon_0-\upsilon) = \frac{2(\gamma-1)Q}{\upsilon(\gamma+1) - \upsilon_0(\gamma-1)}\quad \mathrm{and}\quad \rho_0^2D^2 = \frac{2(\gamma^2-1)Q}{\left(\upsilon(\gamma+1)-\upsilon_0(\gamma-1)\right)^2}
+ \rho_0^2D^2(V_0-V) = \frac{2(\gamma-1)Q}{V(\gamma+1) - V_0(\gamma-1)}\quad \mathrm{and}\quad \rho_0^2D^2 = \frac{2(\gamma^2-1)Q}{\left(V(\gamma+1)-V_0(\gamma-1)\right)^2}
 \]
 Dividing the first equation by the second we obtain
 \[
-(\upsilon_0-\upsilon) = \frac{\upsilon(\gamma+1)-\upsilon_0(\gamma-1)}{\gamma+1}
+(V_0-V) = \frac{V(\gamma+1)-V_0(\gamma-1)}{\gamma+1}
 \]
 Which, with some simplification becomes:
 \begin{equation}\label{eq:volume}
-\frac{\upsilon}{\upsilon_0} = \frac{\gamma}{\gamma+1}
+\frac{V}{V_0} = \frac{\gamma}{\gamma+1}
 \end{equation}
 Substituting Eq.~(\ref{eq:volume}) into the second of the two tangency conditions above and solving for $D^2$ we find:
 \begin{equation}\label{eq:CJ-velocity}
@@ -54,7 +54,7 @@ Substituting Eq.~(\ref{eq:volume}) into Eq.~(\ref{eq:rayleigh}) and simplifying 
 \end{equation}
 From Equations (\ref{eq:volume} -- \ref{eq:pressure}), and the given values of $\gamma$ and $Q$ we can compute the CJ state.
 \[
-D_{CJ} = 7.49999~\mathrm{km/s}\quad P_{CJ} = 24.9999~\mathrm{GPa}\quad \frac{\upsilon_{CJ}}{\upsilon_0} = 0.722222
+D_{CJ} = 7.49999~\mathrm{km/s}\quad P_{CJ} = 24.9999~\mathrm{GPa}\quad \frac{V_{CJ}}{V_0} = 0.722222
 \]
 The material velocity can be computed using conservation of mass
 \[
@@ -63,9 +63,9 @@ The material velocity can be computed using conservation of mass
 \[
 u_{CJ} = \left(1-\frac{\rho_0}{\rho_{CJ}}\right)D_{CJ}
 \]
-Using the fact that $\upsilon = 1/\rho$
+Using the fact that $V = 1/\rho$
 \[
-u_{CJ} = \left(1-\frac{\upsilon_{CJ}}{\upsilon_0}\right)D_{CJ}
+u_{CJ} = \left(1-\frac{V_{CJ}}{V_0}\right)D_{CJ}
 \]
 \[
 u_{CJ} = 2.08333~\mathrm{km/s}
@@ -73,7 +73,7 @@ u_{CJ} = 2.08333~\mathrm{km/s}
 \reportsubsection{ZND Spike}
 The ZND spike can be found by finding the intersection of the reactants hugoniot with the Rayleigh line. Once again the Rayleigh line is given by the equation:
 \[
-P = \rho_0^2D^2(\upsilon_0-\upsilon)
+P = \rho_0^2D^2(V_0-V)
 \]
 Where the value of $D$ is equal to the value found before for $D_{CJ}$ the reactants hugoniot is the empirical hugoniot from before:
 \[
@@ -89,14 +89,14 @@ u_p = \eta U_s
 \]
 and the equation for the hugoniot pressure:
 \[
-P_H = \frac{u_p^2}{\upsilon_0-\upsilon}
+P_H = \frac{u_p^2}{V_0-V}
 \]
 we can use a numerical solver to find when this equation is equal to the rayleigh line to find the ZND state. Doing this in python we have the following result and plot.
 \[
-P_{ZND} = 35.6924~\mathrm{GPa}\qquad \frac{\upsilon_{ZND}}{\upsilon_0} = 0.603417
+P_{ZND} = 35.6924~\mathrm{GPa}\qquad \frac{V_{ZND}}{V_0} = 0.603417
 \]
 We also confirm at the same time that the Rayleigh line used intersects the products hugoniot at the CJ point, which it does. Figure~\ref{fig:detonation} shows the three curves and the two points of interest.
-\begin{figure}[!h]
+\begin{figure}[!htbp]
     \centering
     \includegraphics[width=4 in]{assets/detonation.png}
     \caption{CJ and ZND analysis. The rayleigh line starts from the initial material state and is tangent to the constant $\gamma$ products hugoniot at the CJ point. The second intersection of the Rayleigh line with the empirical reactants hugoniot is the ZND point.}
@@ -112,7 +112,7 @@ U_s = c_0+s_1u_p
 \]
 The compressibility is:
 \[
-\eta = 1-\frac{v}{v_0} = \frac{u_p}{U_s}
+\eta = 1-\frac{V}{V_0} = \frac{u_p}{U_s}
 \]
 substituting our simplified empirical hugoniot gives
 \[
@@ -122,22 +122,22 @@ Considering the strong shock limit we can write the following
 \[
 \lim_{u_p\rightarrow \infty}\eta = \frac{1}{s_1}
 \]
-Note also that since $P = \rho_0U_su_p$ as $u\rightarrow\infty$ so does P.
+Note also that since $P = \rho_0U_su_p$ as $u_p\rightarrow\infty$ so does P.
 So the \textit{linear} empirical hugoniot has a limiting specific volume of 
 \[
-\lim_{P\rightarrow\infty}\left(\frac{\upsilon}{\upsilon_0}\right) = \frac{s_1-1}{s_1}
+\lim_{P\rightarrow\infty}\left(\frac{V}{V_0}\right) = \frac{s_1-1}{s_1}
 \]
 Now consider the limiting behavior of the constant-$\gamma$ products hugoniot
 \[
-P = \frac{2(\gamma-1)Q}{\upsilon(\gamma+1) - \upsilon_0(\gamma-1)}
+P = \frac{2(\gamma-1)Q}{V(\gamma+1) - V_0(\gamma-1)}
 \]
 This equation has an asymptote where
 \[
-\upsilon(\gamma+1) - \upsilon_0(\gamma-1) = 0
+V(\gamma+1) - V_0(\gamma-1) = 0
 \]
 Or when
 \[
-\frac{\upsilon}{\upsilon_0} = \frac{\gamma-1}{\gamma+1}
+\frac{V}{V_0} = \frac{\gamma-1}{\gamma+1}
 \]
 From Figure~\ref{fig:detonation} we see that the two curves seem to be approaching the same point, so we equate these two limiting values
 \[

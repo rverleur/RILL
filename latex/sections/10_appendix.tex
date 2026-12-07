@@ -15,7 +15,7 @@ The simplifying assumptions used in this analysis are:
     at rest. At impact, $t=0$ and $x=0$.
     \item Tantalum and PMMA are semi-infinite. Their physical $3$ and
     $10~\mathrm{mm}$ thicknesses do not introduce outer free surfaces here.
-    \item Perfect contacts have continuous $P$ and $u_p$ and move at the matched
+    \item Perfect contacts have continuous $P$ and $u$ and move at the matched
     particle velocity. Every match uses the same principal Hugoniot and
     reference density for each material, with only horizontal translations
     or reflections of the curve.
@@ -178,7 +178,7 @@ additional interactions in this prediction.
 
 The predicted Material-X/PMMA interface particle velocity is
 \begin{equation}
-    u_p(t)=
+    u(t)=
     \begin{cases}
         0,       & 0\leq t<t_4,\\
         u_4, & t_4\leq t<t_6,\\
@@ -219,7 +219,19 @@ this six-match approximation.
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=4in]{assets/prediction_pdv.png}
+    % Requires \usepackage[percent]{overpic}. At the existing 4-in figure width,
+% preserve the archived curve pixels and replace only the velocity labels.
+\begin{overpic}[width=4in]{assets/prediction_pdv.png}
+    \put(0,19.6){\color{white}\rule{6\unitlength}{40.4\unitlength}}
+    \put(4.1,40){\makebox(0,0){\rotatebox{90}{\sffamily\fontsize{8}{9}\selectfont Interface velocity, $u$, [km/s]}}}
+    \put(21.28,53.68){\color{white}\rule{16.4\unitlength}{12.84\unitlength}}
+    \put(21.6,65.24){\makebox(0,0)[l]{\scalebox{0.78}{\sffamily\fontsize{8}{9}\selectfont $u_0=1$ km/s}}}
+    \put(21.6,62.68){\makebox(0,0)[l]{\scalebox{0.78}{\sffamily\fontsize{8}{9}\selectfont $u_0=1.25$ km/s}}}
+    \put(21.6,60.12){\makebox(0,0)[l]{\scalebox{0.78}{\sffamily\fontsize{8}{9}\selectfont $u_0=1.5$ km/s}}}
+    \put(21.6,57.56){\makebox(0,0)[l]{\scalebox{0.78}{\sffamily\fontsize{8}{9}\selectfont $u_0=1.75$ km/s}}}
+    \put(21.6,55.00){\makebox(0,0)[l]{\scalebox{0.78}{\sffamily\fontsize{8}{9}\selectfont $u_0=2$ km/s}}}
+\end{overpic}
+
     \caption{Idealized Material-X/PMMA interface-velocity histories from the
     six-match graphical construction for the five initial flyer velocities. This analysis was performed on Saturday December 5th 2026.}
     \label{fig:prediction:pdv}

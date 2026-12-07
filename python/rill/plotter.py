@@ -68,10 +68,25 @@ def _map_indices(times, time_indices, settings, maximum):
     return selected[np.unique(np.linspace(0, len(selected) - 1, count, dtype=int))]
 
 
-def _figure(title: str, ylabel: str, code_name: str) -> tuple[Figure, Axes]:
+def _run_annotation(integrator: Leapfrog) -> str:
+    """Describe the initial flyer speed and cell widths consistently."""
+    widths = np.diff(integrator.faces.position[:, 0])
+    zoning = (
+        f"{widths[0]:.5g}"
+        if np.allclose(widths, widths[0])
+        else f"{widths.min():.4g}–{widths.max():.4g}"
+    )
+    return (
+        rf"$u_{{fly}}={integrator.slabs[0].velocity:g}$ km/s, "
+        rf"$\Delta x_0={zoning}$ mm"
+    )
+
+
+def _figure(title: str, ylabel: str, code_name: str, *, subtitle: str) -> tuple[Figure, Axes]:
     fig, ax = plt.subplots(figsize=FIGURE_SIZE, dpi=FIGURE_DPI, layout="none", facecolor="white")
     ax.set_facecolor("white")
     fig.suptitle(f"{code_name} | {title}", fontsize=11, fontweight="bold")
+    ax.set_title(subtitle, fontsize=9)
     ax.set_ylabel(ylabel, fontsize=9)
     ax.tick_params(labelsize=8)
     ax.grid(False, which="both")
@@ -352,7 +367,12 @@ def plot_pdv(
     whole, velocity_time = _time_axes(integrator)
     indices = _selected_indices(len(whole), time_indices)
     face = _pdv_face(integrator, pdv_initial_x)
-    fig, ax = _figure("PDV trace", r"Particle velocity, $u$ [km/s]", code_name)
+    fig, ax = _figure(
+        "PDV trace",
+        r"Particle velocity, $u$ [km/s]",
+        code_name,
+        subtitle=_run_annotation(integrator),
+    )
     tension_handles = _mark_tension(ax, integrator, whole[-1])
     x0 = integrator.faces.position[face, 0]
     (line,) = ax.plot(
@@ -364,17 +384,6 @@ def plot_pdv(
         zorder=2,
         marker="o" if velocity_time.size == 1 else None,
         markersize=3,
-    )
-    widths = np.diff(integrator.faces.position[:, 0])
-    zoning = (
-        f"{widths[0]:.5g}"
-        if np.allclose(widths, widths[0])
-        else f"{widths.min():.4g}–{widths.max():.4g}"
-    )
-    ax.set_title(
-        rf"$u_{{fly}}={integrator.slabs[0].velocity:g}$ km/s, "
-        rf"$\Delta x_0={zoning}$ mm",
-        fontsize=9,
     )
     ax.set_xlabel(r"Time, $t$ [µs]", fontsize=9)
     ax.set_xlim(integrator.t_start, integrator.t_end)
@@ -397,7 +406,12 @@ def plot_velocity_tracers(
     """
     whole, velocity_time = _time_axes(integrator)
     indices = _selected_indices(len(whole), time_indices)
-    fig, ax = _figure("Velocity-time tracers", r"Particle velocity, $u$ [km/s]", code_name)
+    fig, ax = _figure(
+        "Velocity-time tracers",
+        r"Particle velocity, $u$ [km/s]",
+        code_name,
+        subtitle=_run_annotation(integrator),
+    )
     tension_handles = _mark_tension(ax, integrator, whole[-1])
     handles = []
     for name, face in _tracer_faces(integrator, tracer_locations):
@@ -429,7 +443,12 @@ def plot_pressure_tracers(
     """Display actual cell pressures beside each named face, without averaging."""
     whole, _ = _time_axes(integrator)
     indices = _selected_indices(len(whole), time_indices)
-    fig, ax = _figure("Pressure-time tracers", r"Pressure, $P$ [GPa]", code_name)
+    fig, ax = _figure(
+        "Pressure-time tracers",
+        r"Pressure, $P$ [GPa]",
+        code_name,
+        subtitle=_run_annotation(integrator),
+    )
     tension_handles = _mark_tension(ax, integrator, whole[-1])
     handles = []
     for index, (name, cell) in enumerate(_cell_tracers(integrator, tracer_locations)):
@@ -540,7 +559,12 @@ def plot_pressure_map(
     ).T
     time_grid = np.broadcast_to(time_edges[:, None], position_edges.shape)
 
-    fig, ax = _figure("Pressure time-position map", r"Time, $t$ [µs]", code_name)
+    fig, ax = _figure(
+        "Pressure time-position map",
+        r"Time, $t$ [µs]",
+        code_name,
+        subtitle=_run_annotation(integrator),
+    )
     mesh = ax.pcolormesh(
         position_edges,
         time_grid,
@@ -601,7 +625,12 @@ def plot_velocity_map(
     ).T
     time_grid = np.broadcast_to(time_edges[:, None], position_edges.shape)
 
-    fig, ax = _figure("Velocity time-position map", r"Time, $t$ [µs]", code_name)
+    fig, ax = _figure(
+        "Velocity time-position map",
+        r"Time, $t$ [µs]",
+        code_name,
+        subtitle=_run_annotation(integrator),
+    )
     mesh = ax.pcolormesh(
         position_edges,
         time_grid,
@@ -663,7 +692,7 @@ def plot_field_snapshots(
             ]
         )
         title, ylabel = labels[field]
-        fig, ax = _figure(title, ylabel, code_name)
+        fig, ax = _figure(title, ylabel, code_name, subtitle=_run_annotation(integrator))
         handles = []
         for index in indices:
             label = rf"$t={sample_times[index]:.5g}$ µs"
@@ -707,7 +736,13 @@ def plot_pdv_comparison(
     """
     if not runs:
         raise ValueError("Provide at least one completed run to compare.")
-    fig, ax = _figure(title, r"Particle velocity, $u$ [km/s]", code_name)
+    annotations = {label: _run_annotation(run) for label, run in runs.items()}
+    subtitle = (
+        next(iter(annotations.values()))
+        if len(set(annotations.values())) == 1
+        else "\n".join(f"{label}: {text}" for label, text in annotations.items())
+    )
+    fig, ax = _figure(title, r"Particle velocity, $u$ [km/s]", code_name, subtitle=subtitle)
     limits = []
     handles = []
     tension_handles = []

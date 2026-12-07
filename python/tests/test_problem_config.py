@@ -1,9 +1,8 @@
 from pathlib import Path
 
-import numpy as np
 import pytest
 
-from rill.datatypes import OutputSetup, Slab
+from rill.datatypes import Slab
 from rill.problem_config import load_input_deck
 
 PROBLEMS = Path(__file__).parent / "fixtures/problems"

@@ -1,5 +1,5 @@
 \reportsection{Problem Definition and Scope}
-\textit{Adapted from class project handout \cite{project-handout}}\\
+\textit{Adapted from class project handout \cite{project-handout}}
 
 A 2-material projectile (aluminum with a tantalum backer) is launched at high velocity and impacts a layered target (material-x backed by pmma). The dual flyer material results in a double-shock into material-x. A photonic Doppler velocimetry (PDV) probe watches the interface between the pmma and material-x. The PDV trace for a non-reacting material-x must be predicted for flyer velocities of:
 \[
@@ -9,25 +9,24 @@ u_{\mathrm{fly}} = 1.00,\quad 1.25,\quad 1.50,\quad 1.75,\quad \mathrm{and} \qua
 \reportsubsection{Geometry, Materials, and Inputs}
 The geometry of the setup can be seen in Figure \ref{fig:geometry}, which was taken from the class project handout~\cite{project-handout}.
 
-\begin{figure}
-\begin{center}
+\begin{figure}[!htbp]
+\centering
 	\includegraphics[width=6in]{Geometry.png}
 	\caption{Flyer-target-window geometry. Taken from class project handout.}
 	\label{fig:geometry}
-\end{center}
 \end{figure}
 
 Each material uses the Mie-Gr\"uneisen EOS referenced to its own principal hugoniot.
 \[
-    P(\upsilon,e) = P_H(\upsilon)+\rho_0\Gamma_0[e-e_H(\upsilon)]
+    P(V,e) = P_H(V)+\rho_0\Gamma_0[e-e_H(V)]
 \]
-where $e$ is the specific internal energy, $\upsilon$ is the specific volume, and the Gr\"uneisen coefficient carries the usual scaling $\rho\Gamma = \rho_0\Gamma_0$. The hugoniot pressure and energy are
+where $e$ is the specific internal energy, $V$ is the specific volume, and the Gr\"uneisen coefficient carries the usual scaling $\rho\Gamma = \rho_0\Gamma_0$. The hugoniot pressure and energy are
 \[
-P_H = \frac{u_p^2}{\upsilon_0-\upsilon},\qquad e_H = \frac{1}{2}u_p^2
+P_H = \frac{u_p^2}{V_0-V},\qquad e_H = \frac{1}{2}u_p^2
 \]
 The compression is
 \[
-\eta = 1-\frac{\rho_0}{\rho} = 1 - \frac{\upsilon}{\upsilon_0} = \frac{u_p}{U_s}
+\eta = 1-\frac{\rho_0}{\rho} = 1 - \frac{V}{V_0} = \frac{u_p}{U_s}
 \]
 The shock velocity follows the empirical Hugoniot
 \[
@@ -35,7 +34,7 @@ U_s = c_0 + s_1u_p+\frac{s_2}{c_0}u_p^2
 \]
 The material data is presented in \ref{tab:material} below
 
-\begin{table}[]
+\begin{table}[!htbp]
     \centering
     \caption{EOS parameters}
     \begin{tabular}{lccccc}
@@ -54,7 +53,7 @@ The material data is presented in \ref{tab:material} below
     \item One-dimensional, planar, Lagrangian, and hydrodynamic only.
     \item Support an arbitrary number of material regions, each with its own equation of state and its own zone count, set in the input deck. The assigned problem uses four.
     \item Uniform initial zoning, refinable to at least 35 zones per mm (28.6 µm). This is also the resolution at which you will report your simulation results.
-    \item Two output/log file types, controlled separately: high-rate time histories at named initial x-locations (e.g., Lagrangian tracers), and low-rate full-field snapshots. Remember that your scheme is staggered—velocity lives at the nodes, and $P$, $\rho$, $e$, $\upsilon$ live at the cell centers. The PDV signal is the velocity of the node at the Material X/PMMA interface.
+    \item Two output/log file types, controlled separately: high-rate time histories at named initial x-locations (e.g., Lagrangian tracers), and low-rate full-field snapshots. Remember that your scheme is staggered—velocity lives at the nodes, and $P$, $\rho$, $e$, $V$ live at the cell centers. The PDV signal is the velocity of the node at the Material X/PMMA interface.
     \item Flag and report the first tensile cell and the time it occurs, apply a $P \geq 0$ floor, and continue. Mark that time on your PDV trace: past it, your answer is no longer trustworthy.
     \item End each simulation at a user-specified termination time.
 \end{itemize}

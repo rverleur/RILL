@@ -133,8 +133,58 @@ c_k^{n+1}=\frac{1}{\rho_k^{n+1}}
 \sqrt{\rho_0\Gamma_0\left[P_k^{n+1}+\frac{de_H}{dV}\right]
 -\frac{dP_H}{dV}}.
 \]
-The Hugoniot derivatives are evaluated at $V_k^{n+1}$, using the reference
-density and Gr\"uneisen parameter of the cell's material.
+We are given that
+\[
+\frac{de_H}{dV} = \frac{1}{2}\left[(V_0-V)\frac{dP_H}{dV}-P_H\right]
+\]
+From the EOS:
+\[
+P_H = \frac{u_p^2}{V_0-V}
+\]
+By the chain rule:
+\[
+\frac{dP_H}{dV} = \frac{d\eta}{dV}\frac{dP_H}{d\eta}
+\]
+we can write
+\[
+P_H = \frac{u_p^2}{V_0\eta}
+\]
+From $u_p = \eta U_s$  we then have
+\[
+P_H = \frac{\eta U_s(\eta)^2}{V_0}
+\]
+The product rule then gives
+\[
+\frac{dP_H}{d\eta} = \frac{1}{V_0}\left(U_s(\eta)^2+2\eta U_s\frac{dU_s}{d\eta}\right)
+\]
+or
+\[
+\frac{dP_H}{dV} = -\frac{1}{V_0^2}\left(U_s(\eta)^2+2\eta U_s\frac{dU_s}{d\eta}\right)
+\]
+The empirical hugoniot is
+\[
+U_s = c_0+s_1\eta U_s+\frac{s_2}{c_0}\eta^2U_s^2
+\]
+differentiating with respect to $\eta$ implicitly gives:
+\[
+\frac{dU_s}{d\eta} = s_1\eta\frac{dU_s}{d\eta}+s_1U_s+2\frac{s_2}{c_0}\eta^2U_s\frac{dU_s}{d\eta}+2\frac{s_2}{c_0}\eta U_s^2
+\]
+Collecting the terms
+\[
+\frac{dU_s}{d\eta}\left(1-s_1\eta-2\frac{s_2}{c_0}\eta^2U_s\right) = s_1U_s+2\frac{s_2}{c_0}\eta U_s^2
+\]
+Dividing across we have
+\[
+\frac{dU_s}{d\eta} = \frac{s_1U_s+2\frac{s_2}{c_0}\eta U_s^2}{1-s_1\eta-2\frac{s_2}{c_0}\eta^2U_s}
+\]
+Substituting this back into the equation from before we have
+\[
+\frac{dP_H}{dV} = -\frac{U_s^2}{V_0^2}\left(1+\frac{2s_1\eta+4\frac{s_2}{c_0}\eta^2U_s}{1-s_1\eta-2\frac{s_2}{c_0}\eta^2U_s}\right)
+\]
+\[
+\frac{dP_H}{dV} = -\frac{U_s^2}{V_0^2}\frac{1+s_1\eta+2\frac{s_2}{c_0}\eta^2U_s}{1-s_1\eta-2\frac{s_2}{c_0}\eta^2U_s}
+\]
+Where both $U_s$ and $\eta$ are evaluated at the cells updated volume.
 
 For the artificial-viscosity update, the velocity jump across the cell is
 defined as

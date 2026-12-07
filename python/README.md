@@ -19,11 +19,16 @@ The default deck displays ten static figures with `plt.show()`: PDV, velocity-ti
 tracers, pressure and velocity time-position maps, and snapshots of velocity,
 pressure, density, energy, and specific volume. Plots are not automatically saved;
 use the figure window to save the figures you need. Figures remain 5 inches wide
-at 500 dpi; height grows to accommodate an external legend.
+at 500 dpi; height grows to accommodate an external legend. Every figure from
+`rill.plotter` shows the flyer velocity and initial cell spacing below its title.
 
 The `if __name__ == "__main__":` block contains the input and output paths.
 Simulation and output controls belong in the schema 2 TOML deck described below.
 The runner still handles one velocity at a time.
+
+`rill.run_io` handles CSV exports with `write_run_outputs`, console summaries,
+and saved-history loading. The runner imports these helpers and coordinates the
+simulation and plots.
 
 The run folder's `histories.csv` contains named face histories and the cells on
 each side of an interface, with the PDV node included. `snapshots.csv` contains
@@ -38,6 +43,41 @@ gets a new folder, so additional velocities or resolutions do not overwrite it.
 These numerical records support the report's comparisons. They do not choose
 shock plateaus or wave-arrival thresholds, complete the hand calculations and
 detonation analysis, or replace the separate velocity and mesh comparisons.
+
+## Inspect saved tracer data
+
+`rill.history_loader` retains the existing loading API through re-exports from
+`rill.run_io`. It loads only `histories.csv` files and discovers their saved
+tracer names. Existing analysis imports work unchanged. In an IDE script with
+`python/` on the import path:
+
+```python
+import matplotlib.pyplot as plt
+from rill.history_loader import load_histories
+
+histories = load_histories()  # Defaults to this repository's outputs/runs.
+run_name = list(histories)[0]  # Choose a folder name from list(histories).
+run = histories[run_name]
+mid_al = run["mid_al"]  # list(run) shows the available tracer names.
+
+time, velocity = mid_al.series("velocity_km_s")
+plt.plot(time, velocity)
+state_time, pressure = mid_al.series("pressure_GPa", side="left")
+```
+
+Each tracer exposes `.face`, `.left_cell`, and `.right_cell` DataFrames with
+the original CSV columns, ordered by saved state index. `.series(field)` returns
+the corresponding `(time, values)` pair: `velocity_km_s` and `x_velocity_mm` use
+velocity times; `x_state_mm` uses state times and defaults to the face position.
+For pressure, density, energy, specific volume, viscosity, sound speed, compression,
+or cell geometry, specify `side="left"` or `side="right"`. Quantities retain the
+units in their column names. Missing boundary cells raise an error when requested;
+no values are averaged, interpolated, or inferred.
+
+Pass another output directory to `load_histories(output_root)`, or restrict its
+run-folder glob with `pattern="double_shock_1p00_*"`. Full folder names remain
+the dictionary keys, so reruns are kept separately. `load_history(path)` loads
+one run directory or one histories CSV directly into a dictionary of tracers.
 
 ## Schema 2 input controls
 
@@ -98,12 +138,14 @@ python/
   requirements.txt                Direct scientific and development dependencies
   requirements-lock.txt           Exact installed dependency versions
   pyproject.toml                  Test discovery and local import settings
-  run.py                          IDE entry point, console summary, CSV exports
+  run.py                          IDE entry point coordinating simulation and output
   rill/
     __init__.py                   Package marker
     datatypes.py                  Material shock properties and cell data types
     material_library.py           Material-library loading
     problem_config.py             Problem-definition and solver-settings loading
+    run_io.py                     CSV saving/loading and console run summaries
+    history_loader.py             Compatibility imports for saved-history loading
     mesh.py                       Initialization of both Lagrangian meshes
     leapfrog.py                   Leapfrog integration using loaded settings
     plotter.py                    Single-run figures and comparison plotting

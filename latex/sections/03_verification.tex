@@ -1,9 +1,31 @@
 \reportsection{Verification}
-A test suite was written alongside the code to test critical functionality. In addition to these functionality tests the following tests were also implemented as a verification suite using the given problem.
+A test suite was written alongside the code to exercise major methods and usage to ensure expected behavior during development. In addition to these functionality tests the following tests were also implemented as a verification suite using the given problem.
 
 \reportsubsection{Equation of State and Compression Range}
-\placeholder{Show that your EOS recovers the reference Hugoniot at the Hugoniot
-energy, and state the compression range visited by your problem.}
+This is implemented as one of the tests written alongside the code. In this test, each material is loaded, and a check is done over several values of $u_p$. First the values $U_s$, $e_H$, $V_H$ and $P_H$ are calculated using the equations given in the project handouts. Then the hugoniot volume and energy are passed into the EOS method attached to the material datatype, and the returned pressure is checked to ensure it is equal to the hugoniot pressure (to within floating point precision). As the EOS method is written to also return $U_s$ and $u_p$, these values are also checked to ensure they are also equal to those calculated from the equations on the handout. The code for this check is relatively short and is included below with comments.
+\lstinputlisting[language=Python]{assets/test_material_hugoniot.py}
+However this test simply checks that the hugoniot used to implement the EOS lies on the EOS surface.
+
+While running the code, the compression range visited for each material is also listed this data is presented for each impact speed in Table~\ref{tab:compression}
+\begin{table}[H]
+    \centering
+    \caption{Compression ranges visited by each material for each impact velocity}
+    \begin{tabular}{ccccc}
+        \hline Flyer Velocity [km/s] & Tantalum & Aluminum & Material-X & PMMA \\\hline
+        1.00 & -0.1837 to 0.0348 & 0 to 0.0743 & 0 to 0.2293 & 0 to 0.2546 \\
+        1.25 & -0.4108 to 0.0455 & 0 to 0.0938 & 0 to 0.2607 & -1.5518 to 0.2889 \\
+        1.50 & -0.7828 to 0.0570 & 0 to 0.1130 & 0 to 0.2872 & -1.5541 to 0.3173 \\
+        1.75 & -1.2783 to 0.0688 & 0 to 0.1317 & 0 to 0.3100 & -1.5489 to 0.3418 \\
+        2.00 & -1.8194 to 0.0806 & 0 to 0.1499 & 0 to 0.3301 & -1.5616 to 0.3627 \\\hline
+    \end{tabular}
+
+    \label{tab:compression}
+\end{table}
+Note that during computation only the first flyer velocity made it to the perscribed end time, the others were stopped early because the value of $c$ became non-physical using the update equations provided. 
+
+However, even with this caveat, the compression ratios obey what I would expect. Specifically we see that only the outside materials ever see a negative compression ratio which corresponds to the rarefaction wave that travels through them after the shocks reach the free surfaces.
+
+We also note that the PMMA never gets a compression below about -1.56 which corresponds to the point where even at 0 pressure the sound speed becomes imaginary, this is the early stop condition for all runs, the final cell of the PMMA reaches a sufficiently negative compression ratio even when clamping the pressure to 0.
 
 \reportsubsection{Impact Impedance Match}
 \label{sec:3.2 Boundary-Boundary}
@@ -22,96 +44,96 @@ The important material properties are given in Table~\ref{tab:boundary-boundary-
 \end{table}
 The pressure for the aluminum in the shock state is then:
 \[
-P_{Al} = \rho_{0,Al}\left(c_{0,Al}+s_{1,Al}(u_{0,Al}-u_p)\right)(u_{0,Al}-u_p)
+P_{Al} = \rho_{0,Al}\left(c_{0,Al}+s_{1,Al}(u_{0,Al}-u)\right)(u_{0,Al}-u)
 \]
 The pressure for Material-X in the shock state is:
 \[
-P_{X} = \rho_{0,X}\left(c_{0,X}+s_{1,X}u_p+\frac{s_2}{c_0}u_p^2\right)u_p
+P_{X} = \rho_{0,X}\left(c_{0,X}+s_{1,X}u+\frac{s_2}{c_0}u^2\right)u
 \]
-The two pressures must be equal so we have a cubic equation for $u_p$
+The two pressures must be equal so we have a cubic equation for $u$
 \[
-\rho_{0,Al}\left(c_{0,Al}+s_{1,Al}(u_{0,Al}-u_p)\right)(u_{0,Al}-u_p) = \rho_{0,X}\left(c_{0,X}+s_{1,X}u_p+\frac{s_{2,X}}{c_{0,X}}u_p^2\right)u_p
+\rho_{0,Al}\left(c_{0,Al}+s_{1,Al}(u_{0,Al}-u)\right)(u_{0,Al}-u) = \rho_{0,X}\left(c_{0,X}+s_{1,X}u+\frac{s_{2,X}}{c_{0,X}}u^2\right)u
 \]
-Solving this equation numerically and selecting the root which satisfies $0\leq u_P\leq u_{0,Al}$ for each of the initial flyer velocities gives the results shown in Table~\ref{tab:boundary-boundary-sol}, with results from RILL also included for comparison
-\begin{table}[h!]
+Solving this equation numerically and selecting the root which satisfies $0\leq u\leq u_{0,Al}$ for each of the initial flyer velocities gives the results shown in Table~\ref{tab:boundary-boundary-sol}, with results from RILL also included for comparison
+\begin{table}[H]
     \centering
     \caption{Boundary-Boundary Interaction Solution}
     \begin{tabular}{ccccccc}
         \toprule
-        \multirow{2}{*}{$u_{\mathrm{fly}}$}
+        \multirow{2}{*}{$u_{\mathrm{fly}}$ [km/s]}
         & \multicolumn{2}{c}{Hand Calculation}
         & \multicolumn{2}{c}{RILL}
         & \multicolumn{2}{c}{Percent Error} \\
         \cmidrule(lr){2-3}
         \cmidrule(lr){4-5}
         \cmidrule(lr){6-7}
-        & $u_p$ [km/s]
-        & $P$ [GPa]
-        & $u_p$ [m/s]
-        & $P$ [GPa]
-        & $u_p$ [\%]
-        & $P$ [\%] \\
+        & $u$ [km/s] & $P$ [GPa]
+        & $u$ [km/s] & $P$ [GPa]
+        & $u$ [\%] & $P$ [\%] \\
         \midrule
-
-        1.00 & 0.722754 & 4.37129 &  &  &  &  \\
-        1.25 & 0.889655 & 5.79303 &  &  &  &  \\
-        1.50 & 1.05299  & 7.33057 &  &  &  &  \\
-        1.75 & 1.21338  & 8.97934 &  &  &  &  \\
-        2.00 & 1.37129  & 10.7358 &  &  &  &  \\\bottomrule
-        
-        
+        1.00 & 0.722754 & 4.37129 &     0.722756 & 4.37126 & +0.0003 & -0.0008 \\
+        1.25 & 0.889655 & 5.79303 &     0.889661 & 5.7929 & +0.0007 & -0.0023 \\
+        1.50 & 1.05299 & 7.33057 &     1.052987 & 7.33058 & -0.0003 & +0.0001 \\
+        1.75 & 1.21338 & 8.97934 &     1.213389 & 8.97919 & +0.0008 & -0.0017 \\
+        2.00 & 1.37129 & 10.7358 &     1.371316 & 10.7357 & +0.0019 & -0.0008 \\
+        \bottomrule
     \end{tabular}
-    
     \label{tab:boundary-boundary-sol}
 \end{table}
+From the comparison it is clear that the RILL results closely match the impedance match solution.
 \reportsubsection{Second-Shock State}
-\placeholder{Compare the second-shock state with the principal Hugoniot and
-assess agreement using the accuracy discussed in Wilkins Appendix A.}
+The state behind the second shock that is transmitted into Material-X is evaluated, and compared to the state at the same compression (density) on the principal hugoniot. The comparison is presented in Table~\ref{tab:second_shock}.
+\begin{table}[H]
+    \centering
+    \caption{Comparison of RILL second shock state to principal hugoniot}
+    \begin{tabular}{cccccccc}
+        \toprule
+        \multirow{2}{*}{$u_{\mathrm{fly}}~\mathrm{km/s}$}
+        & \multirow{2}{*}{$\eta$}
+        & \multicolumn{2}{c}{Principal Hugoniot}
+        & \multicolumn{2}{c}{RILL}
+        & \multicolumn{2}{c}{Percent Error} \\
+        \cmidrule(lr){3-4}
+        \cmidrule(lr){5-6}
+        \cmidrule(lr){7-8}
+        & 
+        & $u_p$ [km/s]
+        & $P$ [GPa]
+        & $u$ [km/s]
+        & $P$ [GPa]
+        & $u$ [km/s]
+        & $P$ [GPa]\\
+        \midrule
+        1.00 &     0.227855 &    0.95172 &     6.36033 &    0.928834 &     6.22531 &    +2.4640 &    +2.1689 \\
+        1.25 &     0.258831 &    1.18433 &     8.67061 &    1.147001 &     8.42713 &    +3.2545 &    +2.8892 \\
+        1.50 &     0.284971 &    1.41581 &     11.2547 &    1.361007 &     10.8638 &    +4.0270 &    +3.5984 \\
+        1.75 &     0.307449 &    1.64643 &      14.107 &    1.571454 &     13.5272 &    +4.7713 &    +4.2861 \\
+        2.00 &     0.327085 &    1.87636 &     17.2224 &    1.778852 &     16.4105 &    +5.4817 &    +4.9472 \\
+        \bottomrule
+    \end{tabular}
+    
+    \label{tab:second_shock}
+\end{table}
+The two methods seem to agree fairly well our compressions remain close to the $0.25$ limit discussed by Wilkins, and we see that the pressure and particle velocity have relatively low error ($<6\%$) for the flyer velocities considered here.
 
 \reportsubsection{Interface Arrival Times}
 The interface arrival times for the primary shock at the Tantalum/Aluminum interface and the Material-X/PMMA interface can be calculated from the boundary boundary solution above.
 
 The shock velocities \textit{relative to the unshocked material} can be calculated as
 \[
-U_{Al} = -c_{0,Al}+s_{1,Al}(u_p-u_{\mathrm{fly}})\quad \mathrm{and}\quad U_{X} = c_{0,X}+s_{1,X}u_p+\frac{s_{2,X}}{c_{0,X}}u_p^2
+U_{s,Al} = -c_{0,Al}+s_{1,Al}(u-u_{\mathrm{fly}})\quad \mathrm{and}\quad U_{s,X} = c_{0,X}+s_{1,X}u+\frac{s_{2,X}}{c_{0,X}}u^2
 \]
 The shock velocities for the various flyer velocities along with the resulting predicted arrival times and the arrival times from RILL are given in Table~\ref{tab:arrival-times} with a schematic t-x diagram shown in Figure~\ref{fig:t-x-diagram}
 \begin{table}[h!]
     \centering
     \footnotesize
     \caption{Primary Shock Arrival Times}
-    \begin{tabular}{ccccccccc}
-        \toprule
-        \multirow{2}{*}{$u_{\mathrm{fly}}$}
-        & \multicolumn{4}{c}{Hand Calculation}
-        & \multicolumn{2}{c}{RILL}
-        & \multicolumn{2}{c}{Percent Error} \\
-        \cmidrule(lr){2-5}
-        \cmidrule(lr){6-7}
-        \cmidrule(lr){8-9}
-        & $U_{Al}$ [km/s]
-        & $U_{X}$ [km/s]
-        & $t_{Ta}$ [$\mu$s]
-        & $t_{PMMA}$ [$\mu$s]
-        & $t_{Ta}$ [$\mu$s]
-        & $t_{PMMA}$ [$\mu$s]
-        & $t_{Ta}$ [\%]
-        & $t_{PMMA}$ [\%]\\
-        \midrule
-
-        1.00 & -5.67151 & 3.78006 & 0.705280 & 2.64546 &  &  &  &  \\
-        1.25 & -5.78286 & 4.06972 & 0.691699 & 2.45717 &  &  &  &  \\
-        1.50 & -5.89899 & 4.35103 & 0.678082 & 2.29830 &  &  &  &  \\
-        1.75 & -6.01908 & 4.62519 & 0.664554 & 2.16208 &  &  &  &  \\
-        2.00 & -6.14247 & 4.89311 & 0.651204 & 2.04369 &  &  &  &  \\
-        \bottomrule
-        
-        
-    \end{tabular}
+    
     
     \label{tab:arrival-times}
     \normalsize
 \end{table}
+The values predicted by RILL are identical to those predicted from the impedance match solution to within 0.2\%. This slight disagreement can likely be explained by the way arrival times are calculated using the crossing time of the trace across a midpoint between the state before and after the shock.
 \begin{figure}
     \centering
     \includegraphics[width=4in]{assets/t-x.png}
@@ -119,6 +141,32 @@ The shock velocities for the various flyer velocities along with the resulting p
     \label{fig:t-x-diagram}
 \end{figure}
 \reportsubsection{Mesh Convergence and Predicted Cost}
-\placeholder{Present your mesh study at 35, 17.5, and 8.75 zones/mm. Record your
-computational-cost prediction before running the study, then assess convergence
-and observed cost using your own evidence.}
+The code I have written performs vectorized computations across all cells in the grid simultaneously, there is some overhead due to dynamic array allocation that needs to be done, but since I decided to pre-allocate large arrays and grow them geometrically as more cells are needed, this is negligable. The primary scaling therefore should just be with the number of required steps in the simulation. Recall our expression for timestep size looks like
+\[
+\Delta t\propto\frac{\Delta x}{|u|+c}
+\]
+Timestep being approximately proportional to the size of the cells. Therefore for a given duration of the simulation, the number of steps scales as $1/\Delta x$, therefore scaling directly with the resolution parameter which defines cells/mm.
+
+Upon execution we see the results in Table~\ref{tab:execution_time}. I chose to run the mesh study at 36, 18, and 9 zones per mm, since 8.75 zones/mm results in cell faces not being aligned with the material interfaces.
+\begin{table}[H]
+    \centering
+    \caption{Average execution time for integrator at various resolutions for a 2 km/s impact}
+    \begin{tabular}{c c c}
+        \hline Resolution [zones/mm] & $\Delta x$ [mm] & Integration Time [s]\\\hline
+        36 & 0.0278 & 0.789 \\
+        18 & 0.056 & 0.287 \\
+        9  & 0.111 & 0.132 \\\hline
+    \end{tabular}
+    
+    \label{tab:execution_time}
+\end{table}
+The results here indicate that the primary scaling is as expected linear with resolution, although the actual growth rate is slightly faster, likely because other operations are weakly dependent on the number of timesteps as well and introduce overhead, such as array allocations, additionally even vectorized computations do depend slightly on the size of the input vector.
+
+The predicted PDV trace for the 3 mesh resolutions considered is shown in Figure~\ref{fig:mesh_convergence}, along with one run performed at 72 zones/mm which agrees nearly perfectly with the run at 36 zones/mm indicating that the results are well converged.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=4 in]{assets/mesh_convergence.png}
+    \caption{PDV trace predictions for several mesh resolutions, the inset shows a zoomed view around the first shock}
+    \label{fig:mesh_convergence}
+\end{figure}
