@@ -1,9 +1,3 @@
-"""Save run CSVs, print output summaries, and load named tracer histories.
-
-Loading uses only pandas and NumPy; plotter helpers are imported when exporting
-or summarizing a run so reading saved data does not initialize matplotlib.
-"""
-
 import csv
 import tempfile
 from dataclasses import dataclass

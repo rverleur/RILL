@@ -1,4 +1,3 @@
-# Import numpy and pytest utilities
 import numpy as np
 import pytest
 

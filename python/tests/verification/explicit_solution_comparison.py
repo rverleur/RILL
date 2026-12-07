@@ -1,5 +1,3 @@
-"""Compare the initial Al/Material-X impact with the supplied impedance match."""
-
 import sys
 from pathlib import Path
 
