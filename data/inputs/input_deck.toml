@@ -1,4 +1,4 @@
-title = "double_shock_2p00"
+title = "double_shock_1p00"
 schema_version = 2
 
 [solver_setup]
@@ -22,6 +22,7 @@ pdv = "sample:window"
 impact = "flyer_layer:sample"
 ta_al = "backer:flyer_layer"
 mid_x = "sample@0.5"
+mid_al = "flyer_layer@0.5"
 
 # Bodies/slabs are ordered left to right and contiguous. Thicknesses are > 0;
 # all thicknesses and body offsets from the stack's left edge must be integer
@@ -29,7 +30,7 @@ mid_x = "sample@0.5"
 [[bodies]]              # Define bodies with shared velocity and tight initial grouping
 name = "flyer_1"            # Body name
 left_edge = -7.0            # mm
-velocity = 2.0              # km/s; uniform across this body's slabs
+velocity = 1.00              # km/s; uniform across this body's slabs
 
 [[bodies.slabs]]        # Define slabs belonging to body (left to right)
 name = "backer"             # unique user-readable name
