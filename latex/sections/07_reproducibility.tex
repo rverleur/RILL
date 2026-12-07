@@ -1,71 +1,18 @@
 \reportsection{Reproducibility and Declarations}
+\label{sec:reproducibility-and-declarations}
 
 \reportsubsection{Running One Specified Case}
-\placeholder{Identify the exact submitted case and implementation. Give complete
-environment/dependency setup, input paths, run instructions, termination time,
-output locations, and figure-generation instructions so the instructor can run
-it from your instructions alone. Include the archive or public repository
-location and license (assignment Sections 8 and 10).}
+\label{sec:running-one-specified-case}
+To run this code, clone the \href{https://github.com/rverleur/RILL}{GitHub repository} and follow the instructions in the \href{https://github.com/rverleur/RILL/blob/main/python/README.md}{python/README.md} file for how to set up a virtual environment and run the code.
 
 \reportsubsection{AI Usage Declaration}
 \label{sec:ai-use}
-ChatGPT-6 Astra (model name supplied by the author) was used on November 16, 2026,
-to review the assignment requirements, suggest the name RILL, scaffold the
-original project folders, and format this report. Assistance also included
-placeholder section prompts, this declaration, compilation and visual inspection
-of the template PDF, and Git initialization with an initial commit.
+AI tools were used in the preparation of this project. Specifically, ChatGPT 5.6 Astra was used through the Codex agent harness to format and scaffold this document, write code used for producing plots, write code for saving and loading output, and help refactor unit tests and write additional unit tests.
 
-On November 17, 2026, I asked Codex to arrange the requested Python components
-into empty source and test files and set up a scientific Python environment.
-Codex selected the module/file organization, created empty placeholders and
-fixture directories, added dependency and test-discovery configuration, installed
-packages in a local virtual environment, and documented IDE setup. Read-only AI
-subagent assistance reviewed the layout and disclosure. Section 10 does not
-expressly exempt empty module/test layouts from its architecture restriction;
-this declaration records the assistance without asserting such an exception.
+ChatGPT 5.6 Astra was also used to review the final draft of this document for grammatical and spelling errors and correct them, but no substantive edits to content were made.
 
-No substantive hydrocode implementation or scientific report text was generated.
-The implementation and scientific report text remain my own work to complete.
-No configuration schema, material constants, mesh construction logic, integration
-equations, test implementation, verification case, acceptance tolerance,
-derivation, scientific figure, or simulation result was generated. All Python
-source and test files were empty at scaffold creation. AI-generated material also includes the name
-suggestion, administrative scaffold, LaTeX formatting, completion prompts, and
-disclosure text.
+In addition, Google AI search results were often used to provide general usage hints and function recommendations for how to perform certain tasks.
 
-\begingroup\raggedright
-Files touched were \path{.gitignore}, \path{README.md}, \path{AGENTS.md},
-\path{AI_USAGE.md}, \path{LICENSE}, the empty-directory \path{.gitkeep} files,
-\path{latex/report.tex}, \path{latex/metadata.tex}, and all ten initial section
-files in \path{latex/sections/}. Generated files are \path{build/report.pdf},
-its auxiliary build files, and Git metadata. The complete initial file manifest
-and assistance record are in \path{AI_USAGE.md}.
+Besides these usage hints, no AI tools were used to design the code architecture, the discretization/update scheme, or the verification suite.
 
-The November 17 changes touched \path{README.md}, \path{AI_USAGE.md},
-\path{latex/sections/07_reproducibility.tex}, removed \path{python/.gitkeep},
-and added \path{python/README.md}, \path{python/requirements.txt},
-\path{python/requirements-lock.txt}, \path{python/pyproject.toml},
-\path{python/run.py}, the empty modules in \path{python/rill/}, and the empty
-test/fixture files in \path{python/tests/}. The exact file manifest is in
-\path{AI_USAGE.md}. Generated local artifacts include \path{python/.venv/},
-Python/test caches, the rebuilt report, and Git metadata.\par
-\endgroup
-
-Later on November 17, I asked Codex for test imports only. It added imports for
-my \texttt{Material} and \texttt{Slab} classes alongside my existing
-\texttt{pytest} import, with read-only AI subagent review. The attempted pytest
-collection could not run because the local virtual environment was absent and
-the system Python lacked pytest. It supplied no tests, assertions, fixtures, or edits to my data-type
-implementation. Files touched were \path{python/tests/test_datatypes.py},
-\path{AI_USAGE.md}, and \path{latex/sections/07_reproducibility.tex}.
-
-Codex also diagnosed stale activation paths after I moved the virtual
-environment. After an initial duplicate was created and I removed it, I explicitly
-requested a rebuild at the repository-root \path{.venv/}. Codex rebuilt that
-environment, preserved package versions, checked activation and pytest
-collection, and updated \path{python/README.md}, \path{AI_USAGE.md}, and this
-declaration. It made no hydrocode or test implementation changes for this repair.
-
-\placeholder{Review this declaration against your actual use before submission.
-Record any later assistance, its tool, request, and files touched, and update the
-authorship statement to reflect the completed work.}
+Section~\ref{sec:design-choices} details more completely which files and utilities were written by AI and which were human-authored.

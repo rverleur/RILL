@@ -27,8 +27,8 @@
   linkcolor=reportblue,
   citecolor=reportblue,
   urlcolor=reportblue,
-  pdftitle={RILL: Hydrocode Report Template},
-  pdfsubject={ME 697 course project; placeholder-only report}
+  pdftitle={RILL: One-Dimensional Lagrangian Hydrocode},
+  pdfsubject={ME 697 course project; artificial-viscosity hydrocode}
 }
 \graphicspath{{../outputs/figures/}{assets/}}
 \setlength{\parindent}{0pt}
@@ -48,7 +48,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small\HydrocodeName\ | ME 697}
-\fancyhead[R]{\small Report template}
+\fancyhead[R]{\small Project report}
 \fancyfoot[C]{\thepage}
 \renewcommand{\headrulewidth}{0.3pt}
 
@@ -57,6 +57,8 @@
   \textit{To complete: #1}\par\endgroup}
 \newcommand{\reportsection}[1]{\Needspace{5\baselineskip}\section{#1}}
 \newcommand{\reportsubsection}[1]{\Needspace{4\baselineskip}\subsection{#1}}
+\newcommand{\reportsubsubsection}[1]{\Needspace{3\baselineskip}\subsubsection{#1}}
+\newcommand{\reportsubsubsubsection}[1]{\Needspace{2\baselineskip}\subsubsubsection{#1}}
 
 % -----------------------------------------------------------------------------
 % Code listing support
@@ -119,10 +121,7 @@
 
 \pagenumbering{roman}
 \hypersetup{pageanchor=true}
-\section*{Abstract}
-\placeholder{Write a concise summary of the completed problem, method,
-verification, principal findings, and limitations. Add results only after
-completing your own analysis.}
+A 1D Lagrangian hydrocode is developed following the artificial-viscosity formulation presented in class~\cite{hydrocode-handout,lecture19}. A verification suite shows that the outputs agree (to the expected level) with hand calculations based on impedance matching. The code is limited by its inability to handle spall and material failure, resulting in an imaginary sound speed. The code is written in Python and follows an object-oriented methodology to make extension to other languages easier in the future.
 \tableofcontents
 \clearpage
 \pagenumbering{arabic}

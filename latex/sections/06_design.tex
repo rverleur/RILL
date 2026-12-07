@@ -1,27 +1,106 @@
 \reportsection{Code Architecture and Design Essay}
-\placeholder{Write this graded essay yourself. The assignment prohibits AI design
-of the code architecture. Explain the actual choices you made and answer every
-question in assignment Section 11.}
+\label{sec:code-architecture-and-design-essay}
+\reportsubsection{Hydrocode Name and Design Choices}\label{sec:design-choices}
 
-\reportsubsection{Hydrocode Name and Design Choices}
-\placeholder{Introduce RILL, disclose the AI name suggestion in the AI-use
-subsection, and explain your own completed architecture and design decisions.}
+I have chosen to call my hydrocode RILL after an archaic Dutch word meaning a small stream or a shallow channel. I thought this was appropriate because this project is to write a small hydrocode. Additionally, I have Dutch ancestry and enjoyed the process of finding an appropriate word to use as a name.
+
+I started this project with the goal of writing a prototype in Python, which I am familiar with, before rewriting the code in Rust, which is a language I am attempting to learn currently. Because of this, I knew that I wanted to write the code in an object-oriented fashion to make re-implementing it in a different language as easy as possible. This is not a process I am very familiar with, but I wanted to challenge myself to dig into features and capabilities that were new. One of the things I did here that I don't usually do was spend time extending the built-in functions to my data types for convenience. Another was that I tried to implement tests for major features during development.
+\reportsubsubsection{Datatypes}\label{sec:datatypes}
+Because I wanted to eventually port this over to another language, I thought starting with defining data types that own many of the useful methods would be a good place to start. These definitions are all included in "datatypes.py".
+
+The \textbf{Material} dataclass holds all major material parameters and implements the \textit{state} method to compute the pressure using the Mie-Gr\"uneisen equation of state~\cite[Sec.~2]{project-handout} with inputs of specific volume and energy. It also implements the \textit{sound\_speed} method to find the sound speed given inputs of specific volume, shock velocity, and pressure. There are other helper methods to make certain computations more compact to write out.
+
+The \textbf{Slab} datatype holds information about slabs, such as their material and initial physical properties, including size, position, and velocity. This class implements the static \textit{location} method, which enables parsing of the tracer location strings into initial $x$ locations.
+
+The \textbf{SolverSetup} type holds information that is entered into the input deck that does not define the properties of the material stack, such as start and end times, resolution, and the artificial-viscosity parameters and timestep safety factor. This type implements no public methods.
+
+These three were the types I initially defined, but as development continued, it became clear I would need additional types. When I updated the input deck schema to allow for greater control over solver behavior and added support for tracers and configurable output settings, I updated the \textbf{SolverSetup} type and introduced the \textbf{OutputSetup} type to parse settings related to output. It also implements the static \textit{indices} method, which recovers the time indices needed for plotting and tracers.
+
+After beginning work on the mesh setup code, I realized I needed additional types to store the mesh data. I began by defining \textbf{GridFace} and \textbf{GridCenter} types; these types stored floats of the important material parameters. But I soon realized that this method was flawed, requiring me to store arrays of my objects. I then replaced these types with similarly named \textbf{GridFaces} and \textbf{GridCenters} types which stored NumPy ndarrays of the mesh state parameters, along with an object array to define a parent slab object that each cell belongs to.
+
+Implementing these types had additional difficulties, and the desire to use common functions such as "len()" or indexing led me to define the \textit{\_\_len\_\_} and \textit{\_\_getitem\_\_} methods. I also later added \textbf{copy} methods to copy the datatypes (which prevents accidentally creating pointers), and a \textit{concat} method to concatenate the datatypes to let me combine two of the same type together into a new instance. The \textbf{GridCenters} type also received wrappers for the \textit{state} and \textit{sound\_speed} methods contained in the material class.
+
+After working with these datatypes for a while, I realized that creating a new object instance whenever I needed to append the most recent timestep was a major bottleneck for my code. At this point, I implemented a geometric growth framework, so the array memory allocations grow geometrically (starting at 1024 time steps and doubling each time the arrays get filled up). This prevents the memory allocation from occurring on each timestep, while avoiding allocating massive arrays initially. A \textit{trim} method was defined on each type to trim empty columns to free up memory once the simulation is done.
+
+Also at this time, I defined a superclass, \textbf{\_GridHistory}, of which both of these classes became subclasses. This let me put the very similar implementations for \textit{\_\_len\_\_}, \textit{\_\_getitem\_\_}, \textit{copy}, \textit{concat}, and \textit{trim} methods into the common superclass. At this point, I also separated the \textit{parent} attribute in both subclasses and the \textit{mass} attribute in the \textbf{GridCenters} class from the other state values. This is because these values never change throughout the simulation, so storing them at each timestep is wasteful.
+
+After running the code for the first time, I realized that the solver was encountering an imaginary sound speed for the reasons discussed in Section~\ref{sec:first-tension}. This prompted me to create a custom error type as well. \textbf{InvalidSoundSpeedError} is a subclass of the \textbf{FloatingPointError} built-in class and returns some useful information about exactly what sound speed error occurred.
+
+\reportsubsubsection{Loader Code}
+\label{sec:loader-code}
+After writing the initial three datatypes, I worked on loading the simulation inputs. I elected to separate the input deck from the material library and used a different format for each. The material library was written as a .json file defining a name for each material and the material properties expected by the \textbf{Material} dataclass. The input deck, meanwhile, was written as a .toml file and defined the solver and output setup, the tracers, and then the problem grid.
+
+The two loader codes "problem\_config.py" and "material\_library.py" do nothing but load an input file into the datatypes defined above and return the objects for use in further code.
+\reportsubsubsection{Mesh Construction}
+\label{sec:mesh-construction}
+The "mesh.py" Python file contains a single class, \textbf{Mesh}, which defines an initialization of the solution grid from the types returned by the input deck and material library loaders. This class contains only two public methods: \textit{build\_faces}, which constructs the initial values on the mesh faces, and \textit{build\_centers}, which constructs the initial values on the mesh centers. Each of these methods takes advantage of the uniform initial zoning to directly calculate the starting and ending indices of each material zone. This allows the mesh to be constructed by looping over the four slabs instead of looping over every cell and face.
+\reportsubsubsection{Integration}
+\label{sec:integration}
+The "leapfrog.py" file contains the \textbf{Leapfrog} class. This is the main integrator object. The class implements several methods: \textit{half\_step} implements the update rules for the velocity, position, and density while creating and appending the new solution column to the old grid objects; \textit{full\_step} implements the update rules for energy, pressure, sound speed, and artificial viscosity, and updates the timestep for the next step; \textit{update\_timestep} implements the CFL condition and is its own method because it is called twice on initialization of the \textbf{Leapfrog} object in order to make the timestep averaging done by the velocity update valid; finally, the \textit{simulate} method repeatedly calls the \textit{half\_step} and \textit{full\_step} methods until the target time is reached, the cycle limit is reached, or a sound speed error is encountered.
+\reportsubsubsection{Running the Code}
+\label{sec:running-the-code}
+The code is written as a Python module and is run from a wrapper script called "run.py". This script loads the class project input deck and material library and runs the integrator. It passes results to separate plotting and saving code.
+\reportsubsubsection{Plotting}
+\label{sec:plotting}
+The plotting code produces the required plots presented in Section~\ref{sec:results}, along with some additional useful plots. I wrote the initial plotting codes, but after I got the basic outputs I wanted, I had ChatGPT rewrite the plotter extensively to format the plots exactly how I wanted.
+\reportsubsubsection{File Saving and Loading}
+\label{sec:file-saving-and-loading}
+ChatGPT was also used to write the code that writes the results of the simulation to the log files as well as code that allows for reading the log files back in.
+\reportsubsubsection{Test and Verification Suite}
+\label{sec:test-and-verification-suite}
+As the project was built, I attempted to keep pace with test code to exercise the major methods and features. I wrote initial tests for the datatypes, reader codes, and mesh generation. However, due to time constraints, I did not have time to write tests for the integrator code. ChatGPT was used to refactor written tests and to write additional tests for all modules.
+
+The verification suite was kept separate from the test suite and was not touched by any AI tools. One of the verification suite files is written as a unit test and is run with the test suite. This code is presented in Section~\ref{sec:verification} and verifies that the principal Hugoniot lies on the EOS surface. The other verification files were written as their own files, intended to run independently and produce text or plot outputs included in Section~\ref{sec:verification}.
+\reportsubsubsection{Performance Optimization}
+\label{sec:performance-optimization}
+As discussed in Section~\ref{sec:datatypes}, I ended up making changes to improve performance. This was done after the code was completely functional. Once the code was operational, I noticed that it was taking far too long to execute and that each consecutive timestep seemed to take longer and longer. Upon further investigation, I determined the cause was the excessive memory allocation and copying, and so I implemented the geometric growth of memory size as described above.
+
+I was also originally performing the state computation with a nonlinear function solver, which was massively inefficient. I swapped later to the solution presented in the project handout~\cite[Eq.~(7)]{project-handout}.
 
 \reportsubsection{Language Choice and Retrospective}
-\placeholder{Explain your choice of Python for the functional prototype and Rust
-for the planned learning exercise. Distinguish completed work from future work.
-Assess whether you would choose the language again and what would have been
-easier or harder in another language.}
+\label{sec:language-choice-and-retrospective}
+
+I elected to write the code in Python because I am most familiar with the language. I had planned to prototype the code in Python and later rewrite it in Rust as a learning opportunity, but due to time constraints, I was unable to do so. In the end, I had to settle for writing the code in only Python.
+
+If I were to do the project again, I think I would choose Python again. The number of useful libraries for things like scientific computing and plotting makes it a far more attractive choice than something like Rust or C/C++, which make plotting much more difficult. As I am not familiar with Fortran, I would not pick that as an option despite the likely improved performance.
+
+I think that writing this code in something like Rust or C/C++ would provide many challenges. The first would be the difficulty of plotting, as discussed, but with my limited knowledge, the datatypes in these languages are also not nearly as convenient as the Python datatypes I ended up using. I think managing the memory in something like C or C++ would also be difficult, which makes an attractive case for Rust since memory management is built into the compiler.
 
 \reportsubsection{Dated Prediction Before Simulation}
-\placeholder{Discuss the PDV trace you sketched by hand before running anything:
-expected step count, approximate velocities, and approximate times. Refer to the
-dated handwritten original included in Appendix~\ref{app:prediction}.}
+\label{sec:dated-prediction-before-simulation}
+The PDV trace predicted beforehand used the impedance-matched solution presented in Appendix~\ref{app:prediction}. Figure~\ref{fig:predicted-pdv} shows the predicted jumps for all initial flyer velocities. Figure~\ref{fig:predicted-time-position} shows the predicted $t$--$x$ diagram based on the same calculations for a flyer velocity of 1.0 km/s and semi-infinite tantalum and PMMA outer slabs.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=4 in]{assets/prediction_pdv.png}
+    \caption{Predicted PDV trace based on an impedance-match solution performed on Saturday, December 5, 2026.}
+    \label{fig:predicted-pdv}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=4in]{assets/prediction_tx_1p00.png}
+    \caption{Predicted time--position diagram for a flyer velocity of 1.0 km/s and semi-infinite tantalum and PMMA outer slabs.}
+    \label{fig:predicted-time-position}
+\end{figure}
+The primary jump is in approximately the correct place and has approximately the correct magnitude; however, the second shock lags far behind reality in every predicted case as compared to the data presented in Section~\ref{sec:results}. Additionally, I was not able to predict any other features besides the two jumps, as that would require computation of many more impedance matches.
+
 
 \reportsubsection{First Failure and Debugging Experience}
-\placeholder{Describe the first thing that went wrong, how you found it, and how
-long diagnosis took. Supply your own experience and evidence.}
+\label{sec:first-failure-and-debugging-experience}
+Because I chose to write tests along the way, I was able to catch many of my errors before they became truly problematic. The first large thing that went wrong did not stem from a failure of any particular module but instead stemmed from my realization that the way I had defined my datatypes was not optimal.
+
+As discussed in Section~\ref{sec:datatypes}, I realized that my choice to have my grid datatypes store only floats would have required extensive work with arrays of objects, which lack many of the useful functions and properties that arrays of floats have. This prompted me to change my datatype definition, which required me to rewrite the entirety of the "mesh.py" file and restart the "leapfrog.py" file as well.
+
+It would certainly have been possible to use the datatypes as I initially defined them, but it would have required me to define many more custom methods on my datatypes. In total, fixing this mistake took me about one day (5--6 hours) after I caught it, mostly because I didn't really think about it until I entirely finished writing the mesh code and moved on to the integrator.
+
+The other major thing that ate up a lot of time was determining the cause of the imaginary sound speed I was calculating at the final PMMA cell. Although this was not actually something going wrong with my code, it was unexpected and took quite a bit of work to determine exactly what was happening there and to look into possible ways to fix it. In the end, it was easiest to just stop the simulation when this was encountered and define the error type discussed above.
+
 
 \reportsubsection{One More Month}
-\placeholder{Explain what you would add and what you would discard or rewrite if
-given another month. Mention HVRB only as a possible extension unless completed.}
+\label{sec:one-more-month}
+If I had more time to work on this code, I would make a number of changes. I think I would start over, taking what I learned to do a better job defining the code architecture. By the time I realized that my code architecture was causing me issues, I was too far along to restart, and so I just had to use it as is. I think I would try to write the code to do all computations using $\eta$ instead of $\rho$ or $V$ when possible. I ran into a few problems with asymptotes and divide-by-zero errors that I fixed with specific case handling, but it would have been better to work in a variable that avoided most of those.
+
+The other thing I would do with the time is implement the Riemann solver option as well as add the HVRB extension. Both of these were things I intended to do at the beginning of the semester, but other responsibilities got in the way and prevented me from completing them.
+
+Finally, I would write the Rust implementation of the code as an opportunity to learn more about the language and see what issues pop up trying to do something that, in my opinion, is not well suited to the language.
+
+As a stretch goal, I had thought initially that deriving the conservation equations for cylindrical and spherical 1D problems would also be interesting and, depending on how the derivation was done, would not add a lot of complexity to the code.

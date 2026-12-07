@@ -1,26 +1,28 @@
 \reportsection{Problem Definition and Scope}
-\textit{Adapted from class project handout \cite{project-handout}}
+\label{sec:problem-definition-and-scope}
+\textit{Adapted from the class project handout \cite{project-handout}}
 
-A 2-material projectile (aluminum with a tantalum backer) is launched at high velocity and impacts a layered target (material-x backed by pmma). The dual flyer material results in a double-shock into material-x. A photonic Doppler velocimetry (PDV) probe watches the interface between the pmma and material-x. The PDV trace for a non-reacting material-x must be predicted for flyer velocities of:
+A two-material projectile (aluminum with a tantalum backer) is launched at high velocity and impacts a layered target (Material X backed by PMMA). The two flyer materials result in a double shock in Material X. A photonic Doppler velocimetry (PDV) probe watches the interface between the PMMA and Material X. The PDV trace for a non-reacting Material X must be predicted for flyer velocities of
 \[
 u_{\mathrm{fly}} = 1.00,\quad 1.25,\quad 1.50,\quad 1.75,\quad \mathrm{and} \quad 2.00~\mathrm{km/s}
 \]
 
 \reportsubsection{Geometry, Materials, and Inputs}
-The geometry of the setup can be seen in Figure \ref{fig:geometry}, which was taken from the class project handout~\cite{project-handout}.
+\label{sec:geometry-materials-and-inputs}
+The geometry of the setup can be seen in Figure~\ref{fig:geometry}, which was taken from the class project handout~\cite{project-handout}.
 
 \begin{figure}[!htbp]
 \centering
 	\includegraphics[width=6in]{Geometry.png}
-	\caption{Flyer-target-window geometry. Taken from class project handout.}
+	\caption{Flyer-target-window geometry. Taken from the class project handout~\cite[Fig.~1]{project-handout}.}
 	\label{fig:geometry}
 \end{figure}
 
-Each material uses the Mie-Gr\"uneisen EOS referenced to its own principal hugoniot.
+Each material uses the Mie-Gr\"uneisen EOS referenced to its own principal Hugoniot:
 \[
     P(V,e) = P_H(V)+\rho_0\Gamma_0[e-e_H(V)]
 \]
-where $e$ is the specific internal energy, $V$ is the specific volume, and the Gr\"uneisen coefficient carries the usual scaling $\rho\Gamma = \rho_0\Gamma_0$. The hugoniot pressure and energy are
+where $e$ is the specific internal energy, $V$ is the specific volume, and the Gr\"uneisen coefficient carries the usual scaling $\rho\Gamma = \rho_0\Gamma_0$. The Hugoniot pressure and energy are
 \[
 P_H = \frac{u_p^2}{V_0-V},\qquad e_H = \frac{1}{2}u_p^2
 \]
@@ -32,23 +34,24 @@ The shock velocity follows the empirical Hugoniot
 \[
 U_s = c_0 + s_1u_p+\frac{s_2}{c_0}u_p^2
 \]
-The material data is presented in \ref{tab:material} below
+The material data are presented in Table~\ref{tab:material} below.
 
 \begin{table}[!htbp]
     \centering
-    \caption{EOS parameters}
+    \caption{EOS parameters from the class project handout~\cite[Table~1]{project-handout}.}
     \begin{tabular}{lccccc}
         \hline\textbf{Material} & $\mathbf{\rho_0}$ & $\mathbf{c_0}$ & $\mathbf{s_1}$ & $\mathbf{s_2}$ & $\mathbf{\Gamma_0}$ \\\hline
         Tantalum (backing) & 16.65 & 3.40 & 1.20 & 0 & 1.60 \\
         Aluminum (flyer) & 2.78 & 5.30 & 1.34 & 0 & 2.00 \\
-        Material-X (sample) & 1.60 & 2.50 & 1.80 & -0.10 & 1.20 \\
+        Material X (sample) & 1.60 & 2.50 & 1.80 & -0.10 & 1.20 \\
         PMMA (window) & 1.187 & 2.55 & 1.54 & 0 & 0.90 \\\hline
     \end{tabular}
     \label{tab:material}
 \end{table}
 
 \reportsubsection{Scope and Required Capabilities}
-\textit{Taken from class project handout~\cite{project-handout}}
+\label{sec:scope-and-required-capabilities}
+\textit{Taken from the class project handout~\cite{project-handout}}
 \begin{itemize}
     \item One-dimensional, planar, Lagrangian, and hydrodynamic only.
     \item Support an arbitrary number of material regions, each with its own equation of state and its own zone count, set in the input deck. The assigned problem uses four.
@@ -58,4 +61,4 @@ The material data is presented in \ref{tab:material} below
     \item End each simulation at a user-specified termination time.
 \end{itemize}
 
-I have selected the Artificial Viscosity option for this assignment and at the time of writing have no plans to implement the HVRB burn-model.
+I have selected the artificial viscosity option for this assignment and, at the time of writing, have no plans to implement the HVRB burn model.

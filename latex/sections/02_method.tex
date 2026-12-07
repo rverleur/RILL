@@ -1,4 +1,5 @@
 \reportsection{Numerical Method}
+\label{sec:numerical-method}
 The numerical formulation follows the course hydrocode equation
 handout~\cite{hydrocode-handout}. The principal update equations are reproduced
 below; the associated continuum-mechanics derivations are presented in the
@@ -38,15 +39,17 @@ relations~\cite[p.~3]{hydrocode-handout}.
 \end{table}
 
 \reportsubsection{Governing Model and Discretization}
+\label{sec:governing-model-and-discretization}
 The governing equations follow the continuum-mechanics development in
 Lecture 19~\cite{lecture19}. Related one-dimensional finite-difference
-formulations are described by Wilkins for KO~\cite[Apps.~A--B]{wilkins1999}
+formulations are described by Wilkins for KO~\cite[App.~B]{wilkins1999}
 and by Mader and Gage for SIN~\cite[Sec.~II]{mader-gage1967}. The course handout
 is the direct source for the equations reproduced here. In particular, the
 project distinguishes its Mie--Gr\"uneisen EOS from the polynomial EOS and
 constant-$\Gamma$ convention in Wilkins' Appendix B~\cite[Sec.~2]{project-handout}.
 
 \reportsubsection{Time Advancement and Boundary Treatment}
+\label{sec:time-advancement-and-boundary-treatment}
 The leapfrog scheme staggers the velocity and thermodynamic updates in time.
 For a quantity $a_k^n$, the superscript denotes the time level and the subscript
 denotes the spatial location. Integer $k$ identifies a cell center and
@@ -127,12 +130,13 @@ P_k^{n+1}=P\!\left(\rho_k^{n+1},e_k^{n+1}\right).
 The tensile-state reporting and pressure floor described below are applied
 after evaluating the EOS pressure.
 
-The isentropic sound speed is evaluated at the updated cell state:
-\[
+The isentropic sound speed is evaluated at the updated cell state~\cite[p.~4]{hydrocode-handout}:
+\begin{equation}
+\label{eq:sound-speed}
 c_k^{n+1}=\frac{1}{\rho_k^{n+1}}
 \sqrt{\rho_0\Gamma_0\left[P_k^{n+1}+\frac{de_H}{dV}\right]
 -\frac{dP_H}{dV}}.
-\]
+\end{equation}
 We are given that
 \[
 \frac{de_H}{dV} = \frac{1}{2}\left[(V_0-V)\frac{dP_H}{dV}-P_H\right]
@@ -149,7 +153,7 @@ we can write
 \[
 P_H = \frac{u_p^2}{V_0\eta}
 \]
-From $u_p = \eta U_s$  we then have
+From $u_p = \eta U_s$, we then have
 \[
 P_H = \frac{\eta U_s(\eta)^2}{V_0}
 \]
@@ -161,30 +165,30 @@ or
 \[
 \frac{dP_H}{dV} = -\frac{1}{V_0^2}\left(U_s(\eta)^2+2\eta U_s\frac{dU_s}{d\eta}\right)
 \]
-The empirical hugoniot is
+The empirical Hugoniot is
 \[
 U_s = c_0+s_1\eta U_s+\frac{s_2}{c_0}\eta^2U_s^2
 \]
-differentiating with respect to $\eta$ implicitly gives:
+Differentiating implicitly with respect to $\eta$ gives:
 \[
 \frac{dU_s}{d\eta} = s_1\eta\frac{dU_s}{d\eta}+s_1U_s+2\frac{s_2}{c_0}\eta^2U_s\frac{dU_s}{d\eta}+2\frac{s_2}{c_0}\eta U_s^2
 \]
-Collecting the terms
+Collecting the terms gives
 \[
 \frac{dU_s}{d\eta}\left(1-s_1\eta-2\frac{s_2}{c_0}\eta^2U_s\right) = s_1U_s+2\frac{s_2}{c_0}\eta U_s^2
 \]
-Dividing across we have
+Dividing through, we have
 \[
 \frac{dU_s}{d\eta} = \frac{s_1U_s+2\frac{s_2}{c_0}\eta U_s^2}{1-s_1\eta-2\frac{s_2}{c_0}\eta^2U_s}
 \]
-Substituting this back into the equation from before we have
+Substituting this back into the previous equation, we have
 \[
 \frac{dP_H}{dV} = -\frac{U_s^2}{V_0^2}\left(1+\frac{2s_1\eta+4\frac{s_2}{c_0}\eta^2U_s}{1-s_1\eta-2\frac{s_2}{c_0}\eta^2U_s}\right)
 \]
 \[
 \frac{dP_H}{dV} = -\frac{U_s^2}{V_0^2}\frac{1+s_1\eta+2\frac{s_2}{c_0}\eta^2U_s}{1-s_1\eta-2\frac{s_2}{c_0}\eta^2U_s}
 \]
-Where both $U_s$ and $\eta$ are evaluated at the cells updated volume.
+Here, both $U_s$ and $\eta$ are evaluated at the cell's updated volume.
 
 For the artificial-viscosity update, the velocity jump across the cell is
 defined as
