@@ -21,3 +21,24 @@ __pycache__/
 /outputs/
 /AGENTS.md
 /AI_USAGE.md
+
+# LaTeX compilation products and generated archive.
+/latex/**/*.aux
+/latex/**/*.fdb_latexmk
+/latex/**/*.fls
+/latex/**/*.log
+/latex/**/*.toc
+/latex/**/*.out
+/latex/**/*.synctex.gz
+/latex/**/*.pdf
+/latex/**/*.lof
+/latex/**/*.lot
+/latex/**/*.bbl
+/latex/**/*.blg
+/latex/**/*.bcf
+/latex/**/*.run.xml
+/latex.zip
+
+# Keep report assets, including images and PDFs.
+!/latex/assets/
+!/latex/assets/**
