@@ -1,0 +1,142 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in,headheight=14pt]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage[percent]{overpic}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{needspace}
+\usepackage{float}
+\usepackage{multirow}
+\usepackage[font=small,skip=5pt]{caption}
+\usepackage{placeins}
+\usepackage{hyperref}
+\usepackage{bookmark}
+
+\input{metadata}
+\definecolor{reportblue}{HTML}{234960}
+\definecolor{promptgray}{HTML}{595959}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=reportblue,
+  citecolor=reportblue,
+  urlcolor=reportblue,
+  pdftitle={RILL: One-Dimensional Lagrangian Hydrocode},
+  pdfsubject={ME 697 course project; artificial-viscosity hydrocode}
+}
+\graphicspath{{../outputs/figures/}{assets/}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.35em}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\AtBeginDocument{%
+  \setlength{\abovedisplayskip}{7pt plus 2pt minus 2pt}%
+  \setlength{\belowdisplayskip}{7pt plus 2pt minus 2pt}%
+  \setlength{\abovedisplayshortskip}{3pt plus 2pt minus 1pt}%
+  \setlength{\belowdisplayshortskip}{5pt plus 2pt minus 2pt}}
+\setlist{nosep,leftmargin=*}
+\setcounter{tocdepth}{1}
+\raggedbottom
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\HydrocodeName\ | ME 697}
+\fancyhead[R]{\small Project report}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\newcommand{\placeholder}[1]{%
+  \par\begingroup\color{promptgray}\small
+  \textit{To complete: #1}\par\endgroup}
+\newcommand{\reportsection}[1]{\Needspace{5\baselineskip}\section{#1}}
+\newcommand{\reportsubsection}[1]{\Needspace{4\baselineskip}\subsection{#1}}
+\newcommand{\reportsubsubsection}[1]{\Needspace{3\baselineskip}\subsubsection{#1}}
+\newcommand{\reportsubsubsubsection}[1]{\Needspace{2\baselineskip}\subsubsubsection{#1}}
+
+% -----------------------------------------------------------------------------
+% Code listing support
+%------------------------------------------------------------------------------
+\usepackage{listings}
+\usepackage{textcomp}
+\usepackage{color}
+\usepackage{xcolor}
+
+% Define colors for syntax highlighting
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+% Configure listings style
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize, % Ensures monospaced font (\ttfamily)
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    upquote=true,
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2
+}
+
+\lstset{style=mystyle}
+
+\begin{document}
+
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+  \thispagestyle{empty}
+  \vspace*{0.7in}
+  {\large ME 697 \textbar\ Intermediate Shock/Detonation Theory\par}
+  {\large Purdue University \textbar\ Fall 2026\par}
+  \vspace{1.15in}
+  {\fontsize{40}{44}\selectfont\bfseries\color{reportblue}\HydrocodeName\par}
+  \vspace{0.25in}
+  {\LARGE\bfseries\ReportTitle\par}
+  \vspace{0.2in}
+  {\large Artificial-viscosity option\par}
+  \vfill
+  {\large\ReportAuthor\par}
+  {\large\ReportDate\par}
+  \vspace{0.5in}
+  \hrule
+  \vspace{0.15in}
+\end{titlepage}
+
+\pagenumbering{roman}
+\hypersetup{pageanchor=true}
+A 1D Lagrangian hydrocode is developed following the artificial-viscosity formulation presented in class~\cite{hydrocode-handout,lecture19}. A verification suite shows that the outputs agree (to the expected level) with hand calculations based on impedance matching. The code is limited by its inability to handle spall and material failure, resulting in an imaginary sound speed. The code is written in Python and follows an object-oriented methodology to make extension to other languages easier in the future.
+\tableofcontents
+\clearpage
+\pagenumbering{arabic}
+
+\input{sections/01_problem}
+\input{sections/02_method}
+\input{sections/03_verification}
+\input{sections/04_results}
+\input{sections/05_detonation}
+\input{sections/06_design}
+\input{sections/07_reproducibility}
+\input{sections/08_conclusions}
+\input{sections/09_references}
+
+\appendix
+\input{sections/10_appendix}
+
+\end{document}
