@@ -1,10 +1,3 @@
-"""Display completed or early-stopped RILL runs without saving or rerunning them.
-
-Velocity samples after the initial condition live at half-step times. Positions
-and thermodynamic fields live at whole-step times. The duplicated startup dt
-and the final unused next dt are excluded when reconstructing the time axes.
-"""
-
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence

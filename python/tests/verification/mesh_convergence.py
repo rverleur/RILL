@@ -1,5 +1,3 @@
-"""Inspect the saved aluminum midpoint velocity using the RILL history loader."""
-
 import sys
 from pathlib import Path
 

@@ -9,6 +9,7 @@ sympy
 PyYAML
 h5py
 tqdm
+toml-rs
 
 # Testing, formatting, and IDE/notebook support.
 pytest
