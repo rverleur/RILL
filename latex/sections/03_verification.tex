@@ -81,7 +81,7 @@ Solving this equation numerically and selecting the root which satisfies $0\leq 
     \end{tabular}
     \label{tab:boundary-boundary-sol}
 \end{table}
-From the comparison, it is clear that the RILL results closely match the impedance match solution.
+From the comparison, it is clear that the RILL results closely match the impedance match solution. As subsequent impedance matches are only approximations they are not used in the verification of the hydrocode. Although Appendix~\ref{app:prediction} details 6 impedance matches carried out for the purposes of a pre-simulation prediction of the PDV trace.
 \reportsubsection{Second-Shock State}
 \label{sec:second-shock-state}
 The state behind the second shock that is transmitted into Material X is evaluated and compared to the state at the same compression (density) on the principal Hugoniot. The comparison is presented in Table~\ref{tab:second-shock}.
@@ -159,7 +159,7 @@ The shock velocities for the various flyer velocities along with the resulting p
     \label{tab:arrival-times}
     \normalsize
 \end{table}
-The values predicted by RILL are identical to those predicted from the impedance match solution to within 0.2\%. This slight disagreement can likely be explained by the way arrival times are calculated using the crossing time of the trace across a midpoint between the state before and after the shock.
+The values predicted by RILL are identical to those predicted from the impedance match solution to within 0.2\%. This slight disagreement can likely be explained by the way arrival times are calculated using the crossing time of the trace across a midpoint between the state before and after the shock. Once again as the interface arrival times for any subsequent impedance match solutions are inaccurate they are not used for verification of the hydrocode results. These are included in Appendix~\ref{app:prediction} for the purposes of predicting the PDV trace before running the hydrocode.
 \begin{figure}
     \centering
     \includegraphics[width=4in]{assets/t-x.png}
